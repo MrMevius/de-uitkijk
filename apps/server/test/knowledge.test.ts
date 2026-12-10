@@ -4,7 +4,7 @@ import { parseCameraConfig } from '@uitkijk/shared';
 import { buildFactPrompt, parseFact } from '../src/ai/fact-writer.ts';
 import { FactStore } from '../src/ai/facts.ts';
 import { buildPrompt, parseVerdict } from '../src/ai/codex.ts';
-import { checkVerdict, completeVehicle, saysNobody, knownPlates, looseObjectFact, plateCertainties, plateMatches, promptKnowledge, vagueFact, vehicleKnown, type Register } from '../src/ai/knowledge.ts';
+import { checkVerdict, completeVehicle, onlyOfType, saysNobody, withOwner, knownPlates, looseObjectFact, plateCertainties, plateMatches, promptKnowledge, vagueFact, vehicleKnown, type Register } from '../src/ai/knowledge.ts';
 import { AiWorker } from '../src/ai/worker.ts';
 import { HighlightStore } from '../src/highlights/store.ts';
 import { HouseholdStore } from '../src/household/store.ts';
@@ -127,6 +127,41 @@ describe('household knowledge for the AI (0.30.0)', () => {
     expect(vehicleKnown('grijze Peugeot 108', false, withPlate)).toBe(false);
     // Otherwise the AI's judgement stands.
     expect(vehicleKnown('donkere Volkswagen up!', true, ctx)).toBe(true);
+  });
+
+  it('knows the only register vehicle of a make and model and names its owner (0.46.0)', () => {
+    const reg = registerOf(household());
+    const ctx = { matches: [] as ReturnType<typeof plateMatches>, knownPlates: knownPlates(reg, []), vehicles: reg.vehicles };
+    // 2026-12-09 15:57: the AI saw Roel's H-1 (here Bert's Sprinter) and still answered vehicle_known false.
+    expect(onlyOfType('Witte bestelbus met open aanhanger, Mercedes-Benz Sprinter', reg.vehicles)?.ownerId).toBe(reg.people.find((p) => p.name === 'Bert Hemmer')!.id);
+    expect(vehicleKnown('Witte bestelbus met open aanhanger, Mercedes-Benz Sprinter', false, ctx)).toBe(true);
+    // Another colour, another plate in the text or read by Frigate, or a make alone: not that vehicle.
+    expect(onlyOfType('rode Mercedes-Benz Sprinter', reg.vehicles)).toBeNull();
+    expect(onlyOfType('lichte Mercedes-Benz Sprinter', reg.vehicles)).not.toBeNull();
+    expect(onlyOfType('witte Mercedes-Benz Sprinter, kenteken AB-123-C', reg.vehicles)).toBeNull();
+    expect(onlyOfType('witte Mercedes-Benz Sprinter', reg.vehicles, ['AB123C'])).toBeNull();
+    expect(onlyOfType('witte Mercedes-Benz bestelbus', reg.vehicles)).toBeNull();
+    // Light against dark, or another register vehicle's parts: not that vehicle.
+    expect(onlyOfType('lichtgekleurde Volkswagen up!', reg.vehicles)).toBeNull();
+    expect(onlyOfType('donkere Volkswagen up!', reg.vehicles)).not.toBeNull();
+    const trailer = [...reg.vehicles, { ...reg.vehicles[0]!, id: 97, kind: 'bestelbus' as const, make: 'Hyundai', model: 'H-1', colour: 'wit', plate: '', features: 'open aanhanger met ladders' }];
+    expect(onlyOfType('witte Mercedes-Benz Sprinter met open aanhanger en ladders', trailer)).toBeNull();
+    expect(onlyOfType('witte Hyundai H-1 met open aanhanger en ladders', trailer)?.id).toBe(97);
+    // Two register vehicles of one make and model: the AI decides.
+    const twice = [...reg.vehicles, { ...reg.vehicles.find((v) => v.model === 'Sprinter')!, id: 98, ownerId: null }];
+    expect(onlyOfType('witte Mercedes-Benz Sprinter', twice)).toBeNull();
+
+    expect(withOwner('Een witte bestelbus rijdt de oprit op.', 'bestelbus', 'Roel')).toBe('De witte bestelbus van Roel rijdt de oprit op.');
+    expect(withOwner('Een persoon loopt langs een witte bestelbus.', 'bestelbus', 'Roel')).toBe('Een persoon loopt langs de witte bestelbus van Roel.');
+    // Two vans, an owner already named, or another kind of vehicle: the sentence stays.
+    expect(withOwner('Een witte bestelbus rijdt achter een rode bestelbus.', 'bestelbus', 'Roel')).toBe('Een witte bestelbus rijdt achter een rode bestelbus.');
+    expect(withOwner('De bestelbus van DPD rijdt weg.', 'bestelbus', 'Roel')).toBe('De bestelbus van DPD rijdt weg.');
+    expect(withOwner('Een witte auto rijdt weg.', 'bestelbus', 'Roel')).toBe('Een witte auto rijdt weg.');
+
+    const verdict = { description: 'Een witte bestelbus rijdt de oprit op.', realEvent: true, vehicle: 'Witte bestelbus met ladders, Mercedes-Benz Sprinter', vehicleKnown: false };
+    const checked = checkVerdict(verdict, { ...ctx, recognized: [], persons: 0, people: reg.people });
+    expect(checked).toMatchObject({ description: 'De witte bestelbus van Bert rijdt de oprit op.', vehicleKnown: true });
+    expect(checkVerdict({ ...verdict, description: 'De bestelbus van Bert rijdt weg.' }, { ...ctx, recognized: [], persons: 0, people: reg.people }).description).toBe('De bestelbus van Bert rijdt weg.');
   });
 
   it('puts the recognised first name in when the AI left it out, only when that is unambiguous', () => {

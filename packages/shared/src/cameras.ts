@@ -44,11 +44,19 @@ export function parseCameraConfig(input: unknown): Camera[] {
       }
       frigateNames.add(raw.frigateCamera);
     }
+    if (raw.street !== undefined) {
+      const box = (b: unknown) =>
+        Array.isArray(b) && b.length === 4 && b.every((v) => typeof v === 'number' && v >= 0 && v <= 1) && b[0] < b[2] && b[1] < b[3];
+      if (!Array.isArray(raw.street) || !raw.street.every(box)) {
+        throw new CameraConfigError(`${where}: street must be a list of [x0, y0, x1, y1] boxes within 0..1`);
+      }
+    }
     return {
       id: raw.id,
       name: raw.name.trim(),
       ...(raw.frigateCamera ? { frigateCamera: raw.frigateCamera } : {}),
       streams: { main: raw.streams!.main, sub: raw.streams!.sub },
+      ...(raw.street ? { street: raw.street } : {}),
       order,
       availability: 'unknown',
     };

@@ -3,6 +3,12 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.46.0 — 2026-12-10
+
+- De AI zegt nu of een auto aankomt of wegrijdt. Frigate volgt elke auto door het beeld; komt die van de straat het erf op, dan "komt aan", gaat hij naar de straat, dan "rijdt weg". Op 9 december zagen een auto die om 19:12 vertrok en om 21:14 terugkwam er nog bijna hetzelfde uit; ook een Dacia die wegreed heette "rijdt de oprit op".
+- Dit werkt op Oprit / Pad en Achter het huis 1, de camera's die de weg naar de straat zien. Staat er ook iemand in beeld, dan noemt de AI het alleen als die persoon bij de auto hoort.
+- Herkent de AI merk en model, en staat er precies één zo'n voertuig in het register, dan geldt het als bekend en komt de eigenaar in de zin: "De witte bestelbus van Roel rijdt de oprit op." Op 9 december zag de AI Roels Hyundai H-1 met aanhanger wel, maar noemde hem niet. Een andere kleur, een ander kenteken of een kenmerk van een ander voertuig (zoals Roels aanhanger bij een "Sprinter") houdt dat tegen.
+
 ## 0.45.3 — 2026-12-10
 
 - Huishouden: de vraag "Van wie is de auto met kenteken ACHTERTHUIS1?" verdwijnt. Frigate las de cameranaam in beeld ("Achter t huis #1") als kenteken. Een kenteken telt nu alleen als het 4 tot 8 tekens heeft, met minstens één cijfer.

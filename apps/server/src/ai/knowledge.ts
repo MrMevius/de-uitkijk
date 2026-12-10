@@ -1,7 +1,7 @@
 import type { Fact } from './facts.ts';
 import type { AiVerdict, SeenVehicle } from './codex.ts';
 import { plateKey, supported, tokens, vehicleLabel, type Person, type Vehicle } from '../household/store.ts';
-import { DISTINCT_BODY, makeModel, normalizeVehicle, platesClose, platesIn, realPlates, vehicleNoun } from '../questions/vehicles.ts';
+import { DISTINCT_BODY, makeModel, normalizeVehicle, platesClose, platesIn, realPlates, vehicleNoun, vehicleParts } from '../questions/vehicles.ts';
 
 /** What the AI may rely on: the household register plus raw facts the register does not hold yet (since 0.30.0). */
 export interface Register {
@@ -129,6 +129,52 @@ export function plateCertainties(matches: Vehicle[], register: Register): string
   });
 }
 
+/** Colours that only say light or dark: they contradict a register colour only by tone (below). */
+const LOOSE_COLOUR = /^(licht|donker|lichte|donkere)$/;
+const LIGHT = /(?<![\p{L}])(licht\p{L}*|wit\p{L}*|zilver\p{L}*|beige|geel|gele|crème)(?![\p{L}])/iu;
+const DARK = /(?<![\p{L}])(donker\p{L}*|zwart\p{L}*|antraciet)(?![\p{L}])/iu;
+/** Light or dark by the first colour word: "witte bestelbus met donkere ramen" is light. */
+const tone = (text: string) => {
+  const light = LIGHT.exec(text)?.index ?? Infinity;
+  const dark = DARK.exec(text)?.index ?? Infinity;
+  return light === dark ? null : light < dark ? 'licht' : 'donker';
+};
+/** Feature words that tell no vehicle apart: body shapes and the like. */
+const GENERIC_FEATURE = /^(hatchback|stationwagen|stationcar|sedan|compacte|compact|kenteken|personenauto|bestelbus)$/;
+/** Words of a register vehicle's fixed parts that can tell it apart ("aanhanger", "ladders"). */
+const featureWords = (v: Vehicle) =>
+  v.features
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w.length >= 5 && !GENERIC_FEATURE.test(w));
+
+/**
+ * The register vehicle a description names by make and model, when the register has exactly one of that make and
+ * model and nothing contradicts it: no other plate in the description or read by Frigate, no other colour (since
+ * 0.46.0). On 2026-12-09 the AI saw "Witte bestelbus … met ladders, Hyundai H-1" and still called it unknown; Roel
+ * has the only H-1. A model is required: a make alone ("een Toyota") says too little.
+ */
+export function onlyOfType(description: string, vehicles: Vehicle[], readPlates: string[] = []): Vehicle | null {
+  const mm = makeModel(description);
+  if (!mm?.includes(' ')) return null;
+  const same = vehicles.filter((v) => makeModel(vehicleLabel({ ...v, plate: '' })) === mm);
+  if (same.length !== 1) return null;
+  const v = same[0]!;
+  const plates = [...platesIn(description), ...realPlates(readPlates)];
+  if (plates.length && !(v.plate && plates.some((p) => platesClose(p, plateKey(v.plate))))) return null;
+  const colour = vehicleParts(description).colour;
+  if (colour && v.colour && !LOOSE_COLOUR.test(colour) && !colour.includes(v.colour) && !v.colour.includes(colour)) return null;
+  // "Lichtgekleurde Volkswagen up!" is not Noëlle's dark one (2026-11-27).
+  const seen = tone(description);
+  if (seen && v.colour && tone(v.colour) && tone(v.colour) !== seen) return null;
+  // Parts of another register vehicle: the AI probably got the make wrong (2026-12-02: a "Sprinter" with Roel's
+  // open trailer with ladders).
+  const text = description.toLowerCase();
+  const others = vehicles.filter((o) => o.id !== v.id).flatMap(featureWords).filter((w) => !featureWords(v).includes(w));
+  if (others.some((w) => text.includes(w))) return null;
+  return v;
+}
+
 /**
  * Whether a vehicle the AI saw is a known one, decided by the server where it can be (since 0.30.0):
  * - a plate in the description that is (one character from) a plate in the register or facts: known;
@@ -136,10 +182,15 @@ export function plateCertainties(matches: Vehicle[], register: Register): string
  *   (another car of the same type);
  * - a plate Frigate read in this event that belongs to a register vehicle makes the vehicle of the same make and
  *   model known, whatever the AI said;
+ * - the only register vehicle of its make and model, with nothing contradicting it (`onlyOfType`, since 0.46.0): known;
  * - a vague car is never known;
  * - otherwise the AI's judgement stands.
  */
-export function vehicleKnown(description: string, aiKnown: boolean, ctx: { matches: Vehicle[]; knownPlates: string[]; vehicles: Vehicle[] }): boolean {
+export function vehicleKnown(
+  description: string,
+  aiKnown: boolean,
+  ctx: { matches: Vehicle[]; knownPlates: string[]; vehicles: Vehicle[]; plates?: string[] },
+): boolean {
   const own = platesIn(description);
   const mm = makeModel(description);
   const typeOf = (v: Vehicle) => makeModel(vehicleLabel({ ...v, plate: '' }));
@@ -155,6 +206,7 @@ export function vehicleKnown(description: string, aiKnown: boolean, ctx: { match
     if (same.length && same.every((v) => v.plate)) return false;
   }
   if (ctx.matches.some(sameType)) return true;
+  if (onlyOfType(description, ctx.vehicles, ctx.plates)) return true;
   if (vagueCar(description)) return false;
   return aiKnown;
 }
@@ -201,6 +253,29 @@ function completeVehicles(verdict: AiVerdict): Pick<AiVerdict, 'vehicle' | 'vehi
   return { vehicle: vehicle ?? null, vehicles: done };
 }
 
+/** Words for a vehicle of each register kind, as the AI writes them in a description. */
+const KIND_WORDS: Partial<Record<Vehicle['kind'], string>> = {
+  auto: 'auto|personenauto|hatchback|stationwagen|stationcar|sedan|suv|cabrio|mpv',
+  bestelbus: 'bestelbus|bus|busje|bestelwagen',
+  motor: 'motor',
+  scooter: 'scooter',
+  fiets: 'fiets|e-bike|bakfiets',
+};
+
+/**
+ * "Een witte bestelbus rijdt de oprit op." → "De witte bestelbus van Roel rijdt de oprit op." (since 0.46.0): the
+ * description names the owner of a vehicle the server knows. Only when the sentence mentions exactly one vehicle of
+ * that kind, with at most three words before the noun and no owner after it; otherwise it stays as it is.
+ */
+export function withOwner(description: string, kind: Vehicle['kind'], owner: string): string {
+  const words = KIND_WORDS[kind];
+  if (!words) return description;
+  const nouns = new RegExp(`(?<![\\p{L}-])(${words})(?![\\p{L}-])`, 'giu');
+  if ((description.match(nouns) ?? []).length !== 1) return description;
+  const phrase = new RegExp(`(?<![\\p{L}])(een|de) ((?:[\\p{L}-]+ ){0,3}?)(${words})(?![\\p{L}-])(?! van\\b)`, 'iu');
+  return description.replace(phrase, (_, article: string, adjectives: string, noun: string) => `${article[0] === article[0]!.toUpperCase() ? 'De' : 'de'} ${adjectives}${noun} van ${owner}`);
+}
+
 /**
  * Applies what the server knows for sure to the AI's answer: the known flags of vehicles (see `vehicleKnown`), and the
  * name face recognition gave. On 2026-11-10/11 Frigate recognised a face in 12 events, but four of the six
@@ -209,7 +284,7 @@ function completeVehicles(verdict: AiVerdict): Pick<AiVerdict, 'vehicle' | 'vehi
  */
 export function checkVerdict(
   verdict: AiVerdict,
-  ctx: { recognized: string[]; persons: number; matches: Vehicle[]; knownPlates: string[]; vehicles: Vehicle[]; objects?: string[] },
+  ctx: { recognized: string[]; persons: number; matches: Vehicle[]; knownPlates: string[]; vehicles: Vehicle[]; objects?: string[]; people?: Person[]; plates?: string[] },
 ): AiVerdict {
   const known = (d: string, k: boolean) => vehicleKnown(d, k, ctx);
   verdict = { ...verdict, ...completeVehicles(verdict) };
@@ -219,6 +294,14 @@ export function checkVerdict(
   const persons = ctx.persons;
   const named = names.some((n) => new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'iu').test(description));
   if (names.length === 1 && persons === 1 && !named && PERSON_START.test(description)) description = description.replace(PERSON_START, names[0]!);
+  // The only register vehicle of its make and model: its owner goes into the sentence when the AI left them out.
+  const only = verdict.vehicle ? onlyOfType(verdict.vehicle, ctx.vehicles, ctx.plates) : null;
+  const owner = only?.ownerId != null ? ctx.people?.find((p) => p.id === only.ownerId) : undefined;
+  if (only && owner) {
+    const first = firstName(owner.name);
+    const all = [owner.name, ...owner.aliases].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (!new RegExp(`(?<![\\p{L}])(${all}|${first})(?![\\p{L}])`, 'iu').test(description)) description = withOwner(description, only.kind, first);
+  }
   // The description says nobody is there: that is "nee", whatever the field says (since 0.39.2). With only a person
   // reported by Frigate there is then nothing going on.
   const nobody = verdict.personSeen !== 'nee' && persons > 0 && saysNobody(verdict.description);

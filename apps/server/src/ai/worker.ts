@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import type { Camera } from '@uitkijk/shared';
-import { RESELECT_S } from '../highlights/importer.ts';
+import { RESELECT_S, type Movement } from '../highlights/importer.ts';
 import type { HighlightStore, StoredCandidate } from '../highlights/store.ts';
 import { realPlates } from '../questions/vehicles.ts';
 import { detailRegion, personPlace, type AiVerdict, type Describer } from './codex.ts';
@@ -23,6 +23,8 @@ export interface AiWorkerOptions {
   register?: () => Register;
   /** A better still for the AI (full-resolution recording frame); falls back to the stored thumbnail. */
   still?: (c: StoredCandidate) => Promise<Uint8Array | undefined>;
+  /** Whether the vehicle arrives or leaves, from Frigate's paths (since 0.46.0). */
+  movement?: (c: StoredCandidate) => Promise<Movement | null>;
   /** Converts the stored WebP thumbnail to JPEG; override in tests. */
   toJpeg?: (webp: Uint8Array) => Promise<Uint8Array>;
   /** Crops the enlarged detail around a small person; override in tests (since 0.39.2). */
@@ -108,6 +110,7 @@ export class AiWorker {
       facts: () => [],
       register: () => ({ people: [], vehicles: [] }),
       still: async () => undefined,
+      movement: async () => null,
       toJpeg: ffmpegToJpeg,
       crop: ffmpegCrop,
       callsToday: () => ({ beschrijving: 0, feit: 0, huishouden: 0 }),
@@ -163,6 +166,7 @@ export class AiWorker {
     // A small person: an enlargement of where Frigate saw them, so the AI can tell a person from things (2026-11-17).
     const region = c.personBox && objects.includes('person') ? detailRegion(c.personBox) : null;
     const detail = region ? await this.opts.crop(image, region).catch(() => undefined) : undefined;
+    const movement = await this.opts.movement(c).catch(() => null);
     const answer = await this.describe(
       image,
       {
@@ -175,6 +179,7 @@ export class AiWorker {
         ...(plates.length ? { plates } : {}),
         ...(matches.length ? { certain: plateCertainties(matches, register) } : {}),
         ...(c.personBox && objects.includes('person') ? { personPlace: personPlace(c.personBox) } : {}),
+        ...(movement ? { movement } : {}),
       },
       detail?.length ? detail : undefined,
     );
@@ -186,6 +191,8 @@ export class AiWorker {
       matches,
       knownPlates: knownPlates(register, facts),
       vehicles: register.vehicles,
+      people: register.people,
+      plates,
       objects,
     });
     return { raw: answer, verdict };

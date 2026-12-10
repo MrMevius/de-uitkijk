@@ -36,6 +36,11 @@ describe('AI answer handling', () => {
     );
     expect(buildPrompt({ cameraName: 'Voordeur', time: 't', objects: ['person'], annotation: 'Tineke Mevius (bewoner)' })).toContain('noem de voornaam');
     expect(parseVerdict('{"description":"x","real_event":true,"person_marker":true}').personMarker).toBe(true);
+    // Arrival or departure from Frigate's path (0.46.0).
+    expect(buildPrompt({ cameraName: 'Achter het huis 1', time: 't', objects: ['car'], movement: 'vertrekt' })).toContain('Het vertrekt dus');
+    expect(buildPrompt({ cameraName: 'Oprit / Pad', time: 't', objects: ['car'], movement: 'komt aan' })).toContain('Het komt dus aan');
+    expect(prompt).not.toContain('Frigate volgde het voertuig');
+    expect(buildPrompt({ cameraName: 'Oprit / Pad', time: 't', objects: ['car', 'person'], movement: 'komt aan' })).toContain('Hoort de persoon bij dat voertuig');
   });
 
   it('tells where Frigate saw the person and asks whether somebody really stands there (0.39.0)', () => {

@@ -9,7 +9,7 @@ import { buildApp } from '../src/app.ts';
 import { AuthStore } from '../src/auth/store.ts';
 import { hashPassword } from '../src/auth/passwords.ts';
 import { ClipCache } from '../src/highlights/clips.ts';
-import { describe as describeGroup, clipStartFor, HighlightImporter, carSpots, hourInAmsterdam, onParkingPlace, personBox, personMoment, personSize, platesOf } from '../src/highlights/importer.ts';
+import { describe as describeGroup, clipStartFor, HighlightImporter, carSpots, vehicleMovement, hourInAmsterdam, onParkingPlace, personBox, personMoment, personSize, platesOf } from '../src/highlights/importer.ts';
 import { buildBaseline, groupItems, scoreGroup, selectHighlights, type ReviewItem } from '../src/highlights/selection.ts';
 import { searchWords } from '../src/highlights/routes.ts';
 import { HighlightStore, toSummary } from '../src/highlights/store.ts';
@@ -104,6 +104,28 @@ describe('selection', () => {
     // A car driving off its place moved: not still.
     const driving = { ...still([0.8, 0.12, 0.19, 0.47]), data: { box: [0.8, 0.12, 0.19, 0.47], path_data: [[[0.85, 0.5], 1], [[0.3, 0.6], 5]] as [[number, number], number][] } };
     expect(carSpots([driving]).still).toBe(false);
+  });
+
+  it('tells arriving from leaving vehicles by their Frigate path at the street side (0.46.0)', () => {
+    const cams = parseCameraConfig(JSON.parse(readFileSync(new URL('../../../config/cameras.json', import.meta.url), 'utf8')));
+    const streetOf = (name: string) => cams.find((c) => c.frigateCamera === name)?.street;
+    const car = (camera: string, ...points: [number, number][]) => ({
+      id: 'c',
+      label: 'car',
+      camera,
+      data: { path_data: points.map((p, i) => [p, i]) as [[number, number], number][] },
+    });
+    const achter = 'Vriezenveen_achter_thuis_1';
+    const oprit = 'Vriezenveen_oprit';
+    // 2026-12-09 19:12: from the parking space out at the bottom right; 21:14: in over the path, then to the back.
+    expect(vehicleMovement([car(achter, [0.73, 0.75], [0.14, 0.79], [0.53, 0.74], [0.84, 0.99])], streetOf)).toBe('vertrekt');
+    expect(vehicleMovement([car(oprit, [0.73, 0.49], [0.2, 0.99]), car(achter, [0.77, 0.85], [0.55, 0.24])], streetOf)).toBe('komt aan');
+    expect(vehicleMovement([car(oprit, [0.55, 0.87], [0.73, 0.48])], streetOf)).toBe('vertrekt');
+    // A parked car that hardly moved, a camera without a street side, a person and paths that disagree say nothing.
+    expect(vehicleMovement([car(achter, [0.9, 0.95], [0.92, 0.97])], streetOf)).toBeNull();
+    expect(vehicleMovement([car('Vriezenveen_voordeur', [0.73, 0.49], [0.2, 0.99])], streetOf)).toBeNull();
+    expect(vehicleMovement([{ ...car(oprit, [0.73, 0.49], [0.2, 0.99]), label: 'person' }], streetOf)).toBeNull();
+    expect(vehicleMovement([car(oprit, [0.73, 0.49], [0.2, 0.99]), car(achter, [0.73, 0.75], [0.84, 0.99])], streetOf)).toBeNull();
   });
 
   it('starts the clip where the person appears, not where a parked car opened the alert (2026-11-11)', () => {

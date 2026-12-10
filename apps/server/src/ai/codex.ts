@@ -69,6 +69,8 @@ export interface AiContext {
   personPlace?: string;
   /** A second image enlarges that place (since 0.39.2). */
   detail?: boolean;
+  /** Frigate followed the vehicle from or to the street (since 0.46.0). */
+  movement?: 'komt aan' | 'vertrekt';
 }
 
 /**
@@ -152,6 +154,16 @@ export function buildPrompt(context: AiContext): string {
     lines.push(
       `Frigate zag de persoon op het beeld ${context.personPlace}. Kijk daar goed.` +
         (context.detail ? ' Het tweede beeld is een uitvergroting van die plek uit hetzelfde moment; gebruik het voor person_seen.' : ''),
+    );
+  }
+  if (context.movement) {
+    const arrives = context.movement === 'komt aan';
+    const route = arrives ? 'vanaf de straat het erf op' : 'van het erf naar de straat';
+    // With a person the highlight is usually about them: the vehicle only counts when they belong to it.
+    lines.push(
+      context.objects.includes('person')
+        ? `Frigate volgde in deze gebeurtenis ook een voertuig dat ${route} reed. Hoort de persoon bij dat voertuig (stapt in of uit, rijdt erin of erop), zeg dan in description dat die ${arrives ? 'aankomt' : 'wegrijdt'}; anders noem je het niet.`
+        : `Frigate volgde het voertuig: het reed ${route}. Het ${arrives ? 'komt dus aan' : 'vertrekt dus'}; zeg dat in description (bijvoorbeeld ${arrives ? '"rijdt de oprit op" of "komt aan"' : '"rijdt weg" of "vertrekt"'}), ook als het op dit ene beeld anders lijkt.`,
     );
   }
   if (context.recognized?.length) {

@@ -31,6 +31,12 @@ describe('camera configuration', () => {
     expect(nine.slice(0, 4).map((c) => c.id)).toEqual(four.map((c) => c.id));
   });
 
+  it('accepts street boxes and rejects malformed ones (0.46.0)', () => {
+    expect(parseCameraConfig(readConfig('cameras.json'))[2]!.street).toEqual([[0, 0.9, 1, 1], [0.75, 0.7, 1, 1]]);
+    expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), street: [[0.5, 0.5, 0.4, 1]] }] })).toThrow(CameraConfigError);
+    expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), street: [[0, 0, 1, 2]] }] })).toThrow(CameraConfigError);
+  });
+
   it('rejects more than nine cameras', () => {
     const ten = { cameras: Array.from({ length: 10 }, (_, i) => cam(`c${i}`)) };
     expect(() => parseCameraConfig(ten)).toThrow(CameraConfigError);

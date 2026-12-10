@@ -9,6 +9,7 @@ import { AiLog, loggedCall, type AiPurpose } from './ai/log.ts';
 import { FactStore } from './ai/facts.ts';
 import { knownPlates, looseObjectFact, plateMatches, promptKnowledge, vehicleKnown, type Register } from './ai/knowledge.ts';
 import { recordingStill } from './ai/still.ts';
+import { frigateMovement } from './ai/movement.ts';
 import { AiWorker, ffmpegToJpeg } from './ai/worker.ts';
 import { FaceLibrary } from './faces/library.ts';
 import { Bundler, type PersonAnswer } from './household/bundle.ts';
@@ -84,6 +85,7 @@ const ai =
         facts: () => promptKnowledge(register(), facts?.list() ?? []),
         register,
         still: highlightStill,
+        ...(frigateHttp && config.frigate ? { movement: frigateMovement(config.frigate.url, frigateHttp, config.cameras) } : {}),
         ...(aiLog ? { callsToday: () => aiLog.callsToday() } : {}),
         // `app` exists by the time the worker logs (it starts after the app is built).
         log: (msg) => app.log.warn(msg),
@@ -172,18 +174,19 @@ if (highlightStore && ai && !highlightStore.getMeta('person_noise_recheck')) {
 }
 
 // Since 0.30.0 the server decides vehicle matches it can be sure of (plates) and vague cars are never known. The
-// vehicles of the last two weeks are checked once with those rules, without new AI calls.
-if (highlightStore && !highlightStore.getMeta('vehicle_known_recheck')) {
+// vehicles of the last two weeks are checked once with those rules, without new AI calls. Again in 0.46.0 for the
+// only register vehicle of a make and model (`onlyOfType`).
+if (highlightStore && !highlightStore.getMeta('vehicle_known_recheck_0460')) {
   const r = register();
   const knowledge = { knownPlates: knownPlates(r, facts?.list().map((f) => f.text) ?? []), vehicles: r.vehicles };
   for (const c of highlightStore.candidatesSince(Date.now() / 1000 - 14 * 86400)) {
     if (c.aiStatus !== 'done' || (!c.aiVehicle && !c.aiVehicles.length)) continue;
-    const ctx = { ...knowledge, matches: plateMatches(c.plates, r) };
+    const ctx = { ...knowledge, matches: plateMatches(c.plates, r), plates: c.plates };
     const main = c.aiVehicle ? vehicleKnown(c.aiVehicle, c.aiVehicleKnown, ctx) : c.aiVehicleKnown;
     const list = c.aiVehicles.map((v) => ({ ...v, known: vehicleKnown(v.description, v.known, ctx) }));
     if (main !== c.aiVehicleKnown || list.some((v, i) => v.known !== c.aiVehicles[i]!.known)) highlightStore.setAiVehicles(c.id, main, list);
   }
-  highlightStore.setMeta('vehicle_known_recheck', '1');
+  highlightStore.setMeta('vehicle_known_recheck_0460', '1');
 }
 // Since 0.30.0 the fact writer leaves out things people carry; such AI facts written before are removed once.
 if (highlightStore && facts && !highlightStore.getMeta('loose_object_facts')) {

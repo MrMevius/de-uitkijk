@@ -16,6 +16,11 @@ export interface CameraConfig {
   /** Frigate camera name used to map alerts and status. Optional in mock mode. */
   frigateCamera?: string;
   streams: CameraStreams;
+  /**
+   * Where vehicles in this view come from or go to the street: boxes [x0, y0, x1, y1] in fractions of the frame. A
+   * vehicle whose Frigate path starts there arrives, one whose path ends there leaves (since 0.46.0).
+   */
+  street?: number[][];
 }
 
 export type CameraAvailability = 'online' | 'offline' | 'unknown';

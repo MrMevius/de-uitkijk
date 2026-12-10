@@ -4,7 +4,8 @@
       "id": "oprit",
       "name": "Oprit / Pad",
       "frigateCamera": "Vriezenveen_oprit",
-      "streams": { "main": "oprit_main", "sub": "oprit_sub" }
+      "streams": { "main": "oprit_main", "sub": "oprit_sub" },
+      "street": [[0.6, 0.4, 0.85, 0.63]]
     },
     {
       "id": "voordeur",
@@ -16,7 +17,8 @@
       "id": "achter_1",
       "name": "Achter het huis 1",
       "frigateCamera": "Vriezenveen_achter_thuis_1",
-      "streams": { "main": "achter_1_main", "sub": "achter_1_sub" }
+      "streams": { "main": "achter_1_main", "sub": "achter_1_sub" },
+      "street": [[0, 0.9, 1, 1], [0.75, 0.7, 1, 1]]
     },
     {
       "id": "achter_2",

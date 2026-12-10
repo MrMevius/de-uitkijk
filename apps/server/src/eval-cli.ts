@@ -12,6 +12,7 @@ import { codexDescriber } from './ai/codex.ts';
 import { evalCases, judge, report, summarise, type EvalResult, type EvalSummary } from './ai/eval.ts';
 import { FactStore } from './ai/facts.ts';
 import { promptKnowledge } from './ai/knowledge.ts';
+import { frigateMovement } from './ai/movement.ts';
 import { recordingStill } from './ai/still.ts';
 import { AiWorker } from './ai/worker.ts';
 import { loadConfig } from './config.ts';
@@ -41,6 +42,7 @@ const worker = new AiWorker(highlights, codexDescriber({ codexHome: join(config.
   facts: () => promptKnowledge(register(), facts.list()),
   register,
   still: recordingStill(config.frigate.url, frigate),
+  movement: frigateMovement(config.frigate.url, frigate, config.cameras),
 });
 
 const now = Date.now() / 1000;

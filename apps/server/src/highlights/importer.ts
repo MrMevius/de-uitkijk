@@ -44,7 +44,7 @@ interface FrigateReview {
   data: { objects?: string[]; sub_labels?: string[]; detections?: string[]; thumb_time?: number };
 }
 
-interface FrigateEvent {
+export interface FrigateEvent {
   id: string;
   top_score?: number | null;
   /** For a vehicle with a known plate (`lpr.known_plates`): its name. */
@@ -126,6 +126,33 @@ const PARKING_IOU = 0.7;
 export const PARKING_DAYS = 7;
 /** Score penalty for a car standing on a parking place, without a person (since 0.40.0). */
 export const PARKING_PENALTY = 2;
+
+/** Whether a vehicle arrives or leaves, from Frigate's path on a camera that sees the way to the street. */
+export type Movement = 'komt aan' | 'vertrekt';
+
+const VEHICLE_LABELS = new Set(['car', 'motorcycle', 'bicycle']);
+/** A vehicle that moved at least this far drove (fraction of the frame); departures on the Oprit move about 0.38. */
+const MOVED_SPAN = 0.2;
+
+/**
+ * Arrival or departure of the vehicles in a group (since 0.46.0): a path that starts at the camera's street side and
+ * ends elsewhere arrives, the other way round leaves. Null when no vehicle moved that way or they disagree. On
+ * 2026-12-09 the AI described a car leaving at 19:12 and coming back at 21:14 nearly the same ("rijdt over de oprit").
+ */
+export function vehicleMovement(events: FrigateEvent[], streetOf: (frigateCamera: string) => number[][] | undefined): Movement | null {
+  const found = new Set<Movement>();
+  for (const e of events) {
+    const street = e.camera ? streetOf(e.camera) : undefined;
+    const path = e.data?.path_data ?? [];
+    if (!street?.length || !VEHICLE_LABELS.has(e.label ?? '') || path.length < 2 || pathSpan(e) < MOVED_SPAN) continue;
+    const at = ([x, y]: [number, number]) => street.some(([x0, y0, x1, y1]) => x >= x0! && x <= x1! && y >= y0! && y <= y1!);
+    const from = at(path[0]![0]);
+    const to = at(path.at(-1)![0]);
+    if (from && !to) found.add('komt aan');
+    if (to && !from) found.add('vertrekt');
+  }
+  return found.size === 1 ? [...found][0]! : null;
+}
 
 /** Cars of the group with their boxes; `still` is false when any of them moved. */
 export function carSpots(events: FrigateEvent[]): { spots: CarSpot[]; still: boolean } {
