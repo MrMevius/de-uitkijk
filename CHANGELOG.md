@@ -3,6 +3,10 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.45.2 — 2026-12-10
+
+- Vragen: de rolvraag ("Wie is …?") heeft nu de knop "Bezoeker" in plaats van "Vaste bezoeker", zoals in Huishouden. Ook iemand die af en toe langskomt, zoals Karel de Geus, past daar nu onder. Een bezoeker met een naam telt als bekend en dus minder zwaar mee voor de highlights.
+
 ## 0.45.1 — 2026-11-19
 
 - Huishouden: een voorstel dat een nieuwe bundeling niet meer doet, verdwijnt weer. In 0.45.0 bleef het staan, waardoor de "Fiesta of Focus?"-vraag niet wegging.

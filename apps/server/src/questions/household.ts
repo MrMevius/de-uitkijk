@@ -170,7 +170,7 @@ export function householdQuestions(register: Register, facts: Pick<FactStore, 'l
     out.push({
       key: `household:role:${person.id}`,
       title: `Wie is ${person.name}?`,
-      body: 'Bewoners en vaste bezoekers tellen minder zwaar mee voor de highlights; de AI gebruikt de rol in haar beschrijvingen.',
+      body: 'Bekende mensen (bewoners, familie, bezoekers, buren en vaste hulp) tellen minder zwaar mee voor de highlights; de AI gebruikt de rol in haar beschrijvingen.',
       data: { type: 'role', personId: person.id },
     });
   }
@@ -206,7 +206,7 @@ export function householdQuestionApplies(q: Question, register: Register): boole
 const ROLE_TEXT: Record<Exclude<PersonRole, ''>, string> = {
   bewoner: 'een bewoner',
   familie: 'familie',
-  bezoeker: 'een vaste bezoeker',
+  bezoeker: 'een bezoeker',
   buren: 'een buur',
   'vaste hulp': 'vaste hulp',
   'bezorger of dienstverlener': 'een bezorger of dienstverlener',

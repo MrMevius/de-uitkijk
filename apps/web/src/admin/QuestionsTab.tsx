@@ -73,7 +73,7 @@ const KIND_LEVEL: Record<Question['kind'], Level> = { person: 'info', vehicle: '
 const ROLE_BUTTONS = [
   ['bewoner', 'Bewoner'],
   ['familie', 'Familie'],
-  ['bezoeker', 'Vaste bezoeker'],
+  ['bezoeker', 'Bezoeker'],
   ['buren', 'Buren'],
   ['vaste hulp', 'Vaste hulp'],
   ['bezorger of dienstverlener', 'Bezorger / dienst'],
