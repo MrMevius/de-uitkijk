@@ -40,6 +40,15 @@ function usePointerIdle(delayMs = 3_000) {
 }
 
 /** The TV dashboard: no controls, no audio; layout follows alerts automatically. */
+/** A focused tile at least this wide (fraction of the screen) gets the main stream. */
+const MAIN_MIN_WIDTH = 0.5;
+
+/** 4K H.265 (level 5.1) through MSE, as the main streams are; checked once. */
+const decodesMain = (() => {
+  const MS = globalThis.MediaSource ?? (globalThis as { ManagedMediaSource?: typeof MediaSource }).ManagedMediaSource;
+  return !!MS && ['hvc1.1.6.L153.B0', 'hev1.1.6.L153.B0'].some((c) => MS.isTypeSupported(`video/mp4; codecs="${c}"`));
+})();
+
 export function Dashboard({ state, connected, profile }: Props) {
   const { width, height } = useViewport();
   const pointerIdle = usePointerIdle();
@@ -47,6 +56,8 @@ export function Dashboard({ state, connected, profile }: Props) {
   const cameraIds = useMemo(() => cameras.map((c) => c.id), [cameras]);
   const focusedIds = useMemo(() => state?.focus.map((f) => f.cameraId) ?? [], [state?.focus]);
   const scale = profile.overlayScale * (height / 1080);
+  // A large focused tile plays the main stream too (since 0.47.0), on clients that can decode 4K H.265.
+  const sharpFocus = profile.focusMain && profile.streamQuality === 'sub' && !isPhone(width, height) && decodesMain;
   // On a landscape screen the status bar sits in the space around the 16:9 tiles. A portrait screen
   // (phone) has no such space, so reserve a band at the top for it.
   const band = Math.round(18 * scale * 2.6);
@@ -88,6 +99,9 @@ export function Dashboard({ state, connected, profile }: Props) {
           rect={rects[camera.id]!}
           order={order}
           streamName={camera.streams[profile.streamQuality]}
+          mainStreamName={
+            sharpFocus && focusedIds.includes(camera.id) && rects[camera.id]!.w >= width * MAIN_MIN_WIDTH ? camera.streams.main : undefined
+          }
           focus={state?.focus.find((f) => f.cameraId === camera.id)}
           showObjectType={profile.showObjectType}
         />

@@ -134,6 +134,12 @@ body,
   opacity: 0;
 }
 
+/* The main stream of a large focused tile, over its substream (since 0.47.0). */
+.tile__video--main {
+  position: absolute;
+  inset: 0;
+}
+
 .tile__placeholder {
   position: absolute;
   inset: 0;

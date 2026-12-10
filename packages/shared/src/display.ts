@@ -47,6 +47,12 @@ export interface DisplayProfile {
   overlayScale: number;
   /** Which stream each tile plays. Fixed per profile so focus changes never reconnect video. */
   streamQuality: 'sub' | 'main';
+  /**
+   * Since 0.47.0: a large focused tile also plays the main stream on top of its substream, once the main stream runs
+   * (the substream stays as the fallback). Only on clients that report 4K H.265 support and are no phone. The main
+   * streams come from Frigate's restream, so they cost no extra camera session (docs/streaming.md).
+   */
+  focusMain: boolean;
   /** Minimum non-focused tile width as a fraction of the viewport width. */
   minOtherWidthFraction: number;
   gapPx: number;
@@ -54,11 +60,11 @@ export interface DisplayProfile {
 }
 
 export const DISPLAY_PROFILES: Record<string, DisplayProfile> = {
-  default: { id: 'default', overlayScale: 1, streamQuality: 'sub', minOtherWidthFraction: 0.18, gapPx: 8, showObjectType: true },
+  default: { id: 'default', overlayScale: 1, streamQuality: 'sub', focusMain: true, minOtherWidthFraction: 0.18, gapPx: 8, showObjectType: true },
   /** 55-inch Full HD, viewed from 2-5 m. */
-  shop: { id: 'shop', overlayScale: 1.35, streamQuality: 'sub', minOtherWidthFraction: 0.2, gapPx: 10, showObjectType: true },
+  shop: { id: 'shop', overlayScale: 1.35, streamQuality: 'sub', focusMain: false, minOtherWidthFraction: 0.2, gapPx: 10, showObjectType: true },
   /** 32-inch Full HD, viewed from 0.5-2 m. */
-  bedroom: { id: 'bedroom', overlayScale: 0.9, streamQuality: 'sub', minOtherWidthFraction: 0.18, gapPx: 6, showObjectType: true },
+  bedroom: { id: 'bedroom', overlayScale: 0.9, streamQuality: 'sub', focusMain: false, minOtherWidthFraction: 0.18, gapPx: 6, showObjectType: true },
 };
 
 export function displayProfile(id: string | null | undefined): DisplayProfile {

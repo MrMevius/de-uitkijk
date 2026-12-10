@@ -73,3 +73,38 @@ describe('Dashboard', () => {
     for (const v of container.querySelectorAll('video')) expect(v.className).toContain('tile__video--hidden');
   });
 });
+
+describe('main stream on a large focused tile (0.47.0)', () => {
+  it('adds the main stream over the substream only for a large focused tile on a client that decodes 4K H.265', async () => {
+    const { vi } = await import('vitest');
+    vi.resetModules();
+    class FakeMediaSource {
+      static isTypeSupported = (type: string) => type.includes('hvc1');
+    }
+    // Support is checked once, when the module loads; the players themselves then find no MediaSource, as before.
+    vi.stubGlobal('MediaSource', FakeMediaSource);
+    const { Dashboard: Fresh } = await import('../src/Dashboard.tsx');
+    vi.unstubAllGlobals();
+    const focus = [{ cameraId: 'voordeur', reason: 'alert' as const, labels: ['person'], holdUntil: null }];
+    const { container, rerender } = render(<Fresh state={state(cameraConfig)} connected profile={displayProfile('default')} />);
+    expect(container.querySelectorAll('.tile__video--main')).toHaveLength(0);
+    act(() => rerender(<Fresh state={state(cameraConfig, focus)} connected profile={displayProfile('default')} />));
+    const main = [...container.querySelectorAll('.tile__video--main')].map((v) => v.closest('.tile')!.getAttribute('data-camera'));
+    expect(main).toEqual(['voordeur']);
+    // Hidden until it plays; the substream stays underneath.
+    expect(tile(container, 'voordeur').querySelector('.tile__video--main')!.className).toContain('tile__video--hidden');
+    expect(tile(container, 'voordeur').querySelectorAll('video')).toHaveLength(2);
+    // Profiles for TVs that were not tested keep the substream only.
+    act(() => rerender(<Fresh state={state(cameraConfig, focus)} connected profile={displayProfile('shop')} />));
+    expect(container.querySelectorAll('.tile__video--main')).toHaveLength(0);
+    // Focus over: the main stream goes.
+    act(() => rerender(<Fresh state={state(cameraConfig)} connected profile={displayProfile('default')} />));
+    expect(container.querySelectorAll('.tile__video--main')).toHaveLength(0);
+  });
+
+  it('keeps the substream only without 4K H.265 support', () => {
+    const focus = [{ cameraId: 'voordeur', reason: 'alert' as const, labels: ['person'], holdUntil: null }];
+    const { container } = render(<Dashboard state={state(cameraConfig, focus)} connected profile={displayProfile('default')} />);
+    expect(container.querySelectorAll('.tile__video--main')).toHaveLength(0);
+  });
+});

@@ -3,6 +3,12 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.47.0 — 2026-12-10
+
+- Krijgt één camera de focus en is die tegel minstens half zo breed als het scherm, dan toont het dashboard daar het scherpe 4K-beeld (main stream) in plaats van het 640×360-beeld. Het scherpe beeld verschijnt pas als het loopt; tot die tijd, en als het niet lukt, blijf je het gewone beeld zien. Na de focus gaat de tegel terug.
+- Alleen op apparaten die 4K H.265 kunnen afspelen en geen telefoon zijn, en voorlopig alleen met het standaardprofiel (niet op de winkel- en slaapkamer-tv).
+- Het scherpe beeld komt via Frigate, dat het al van de camera's ophaalt: de camera's krijgen er geen verbinding bij. Het gewone beeld komt nog steeds rechtstreeks van de camera's, zodat het dashboard blijft werken als Frigate uitvalt.
+
 ## 0.46.0 — 2026-12-10
 
 - De AI zegt nu of een auto aankomt of wegrijdt. Frigate volgt elke auto door het beeld; komt die van de straat het erf op, dan "komt aan", gaat hij naar de straat, dan "rijdt weg". Op 9 december zagen een auto die om 19:12 vertrok en om 21:14 terugkwam er nog bijna hetzelfde uit; ook een Dacia die wegreed heette "rijdt de oprit op".

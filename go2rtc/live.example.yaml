@@ -17,13 +17,16 @@ log:
   level: info
 
 streams:
-  oprit_main: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_OPRIT_HOST}:554/Streaming/Channels/101
+  # Main streams come from Frigate's go2rtc restream (since 0.47.0): Frigate already holds the main stream
+  # for record and detect, so viewing it costs no extra camera session. Substreams stay direct, so live
+  # viewing keeps working when Frigate is down (CTX-6, RES-7). See docs/streaming.md.
+  oprit_main: rtsp://${FRIGATE_HOST}:8554/Vriezenveen_oprit
   oprit_sub: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_OPRIT_HOST}:554/Streaming/Channels/102
-  voordeur_main: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_VOORDEUR_HOST}:554/Streaming/Channels/101
+  voordeur_main: rtsp://${FRIGATE_HOST}:8554/Vriezenveen_voordeur
   voordeur_sub: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_VOORDEUR_HOST}:554/Streaming/Channels/102
-  achter_1_main: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_ACHTER_1_HOST}:554/Streaming/Channels/101
+  achter_1_main: rtsp://${FRIGATE_HOST}:8554/Vriezenveen_achter_thuis_1
   achter_1_sub: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_ACHTER_1_HOST}:554/Streaming/Channels/102
-  achter_2_main: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_ACHTER_2_HOST}:554/Streaming/Channels/101
+  achter_2_main: rtsp://${FRIGATE_HOST}:8554/Vriezenveen_achter_thuis_2
   achter_2_sub: rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAM_ACHTER_2_HOST}:554/Streaming/Channels/102
 
   # Optional H.264 fallback for clients that cannot decode H.265 through MSE. This transcodes on the
