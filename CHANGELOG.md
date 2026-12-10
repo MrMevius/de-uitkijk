@@ -3,6 +3,12 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.48.1 — 2026-12-10
+
+- Is de eigenaar van een voertuig dezelfde persoon als die de AI al noemt, dan staat er "zijn" of "haar": "Mark loopt naar zijn auto" in plaats van "Mark loopt langs de auto van Mark".
+- Een gelezen kenteken van een bekend voertuig wordt niet meer zomaar gekoppeld aan de auto waar iemand bij staat. Op 6 december las Frigate het kenteken van Arjans Subaru, die achter Rubens Kuga stond, en schreef de AI "Ruben loopt naar de auto van Arjan".
+- Register: kenteken 83-JL-NT is weggehaald bij de Ford Kuga van Ruben; het hoort bij de Subaru van Arjan.
+
 ## 0.48.0 — 2026-12-10
 
 - De AI beschrijft actiever wat iemand doet, in plaats van waar die in beeld staat. "Jasper is deels zichtbaar onderaan in beeld; de auto's staan geparkeerd" wordt "Jasper loopt het erf op", en "Een persoon staat bij de voordeur" wordt bijvoorbeeld "Een persoon loopt naar de voordeur". In de afgelopen week was meer dan de helft van de beschrijvingen zo'n passieve zin.
