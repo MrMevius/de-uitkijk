@@ -216,7 +216,8 @@ export const knownPlates = (register: Register, facts: string[]): string[] => [
   ...new Set([...register.vehicles.filter((v) => v.plate).map((v) => plateKey(v.plate)), ...facts.flatMap(platesIn)]),
 ];
 
-const PERSON_START = /^een persoon\b/i;
+/** "Een persoon …", and since 0.48.0 also "Iemand …" (the active descriptions use both). */
+const PERSON_START = /^(een persoon|iemand)\b/i;
 
 /** "Er is niemand zichtbaar", "geen persoon of activiteit zichtbaar"; not "verder niemand" or "niemand anders". */
 const NOBODY = /(?<![\p{L}])(niemand|geen (persoon|personen|mens|mensen))(?![\p{L}])/iu;

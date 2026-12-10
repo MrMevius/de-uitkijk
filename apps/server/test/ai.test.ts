@@ -30,6 +30,9 @@ describe('AI answer handling', () => {
     expect(prompt).toContain('alleen de voornaam');
     expect(prompt).toContain('- person_marker:');
     expect(prompt).toContain('Op een nachtbeeld');
+    // Active descriptions (0.48.0).
+    expect(prompt).toContain('"Jasper loopt naar zijn auto"');
+    expect(prompt).toContain('Beschrijf niet waar iemand op het beeld staat');
     expect(prompt).not.toContain('gaf aan wie of wat het is');
     expect(buildPrompt({ cameraName: 'Voordeur', time: 't', objects: ['person'], annotation: 'Tineke Mevius (bewoner)' })).toContain(
       'gaf aan wie of wat het is (betrouwbaar): Tineke Mevius (bewoner).',

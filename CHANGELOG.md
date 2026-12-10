@@ -3,6 +3,12 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.48.0 — 2026-12-10
+
+- De AI beschrijft actiever wat iemand doet, in plaats van waar die in beeld staat. "Jasper is deels zichtbaar onderaan in beeld; de auto's staan geparkeerd" wordt "Jasper loopt het erf op", en "Een persoon staat bij de voordeur" wordt bijvoorbeeld "Een persoon loopt naar de voordeur". In de afgelopen week was meer dan de helft van de beschrijvingen zo'n passieve zin.
+- Geparkeerde auto's en "er is niemand zichtbaar" komen alleen nog in de zin als ze ertoe doen.
+- Begint een beschrijving met "Iemand", dan komt daar net als bij "Een persoon" de naam in zodra die bekend is.
+
 ## 0.47.1 — 2026-12-10
 
 - De AI ziet niet meer zo snel een bekende fiets die er niet is. Zag Frigate geen fiets, dan noemt de AI er alleen een als die echt op het beeld staat, en een kruiwagen, rolcontainer of kar is geen fiets. Op 10 december om 09:05 werd een groene kruiwagen nog "een witte fiets met rode achterreflector" (die van Noëlle); nu staat er "Een persoon duwt een kruiwagen over de oprit."

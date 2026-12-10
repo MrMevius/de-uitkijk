@@ -53,7 +53,7 @@ export const PERSON_CATEGORIES = {
 const NO_FACT_CATEGORIES = new Set(['onbekend', 'voorbijganger']);
 
 /** A description that only needs the answered name: "Een persoon loopt …" → "Tineke loopt …" (since 0.40.0). */
-const NAMEABLE = /^een (persoon|man|vrouw)(?![\p{L}])/iu;
+const NAMEABLE = /^(een (persoon|man|vrouw)|iemand)(?![\p{L}])/iu;
 
 /** The AI description with the answered name in it, without an AI call; null when the AI must rewrite it. */
 export function namedDescription(h: Pick<StoredCandidate, 'aiDescription' | 'personCount'>, name: string): string | null {

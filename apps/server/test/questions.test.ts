@@ -49,7 +49,7 @@ function setup() {
     if (over.selected !== false) highlights.setSelected(id, true);
     highlights.setThumbnail(id, new Uint8Array([1]));
     if (over.ai) {
-      highlights.setAiResult(id, 'Iemand bij de deur.', over.ai.real, start + 60, over.ai.vehicle ?? null, over.ai.known ?? false, over.ai.marker ?? null, [], over.ai.seen ?? null);
+      highlights.setAiResult(id, 'Bij de deur staat iemand.', over.ai.real, start + 60, over.ai.vehicle ?? null, over.ai.known ?? false, over.ai.marker ?? null, [], over.ai.seen ?? null);
     }
     return id;
   };
@@ -625,7 +625,7 @@ describe('learning from answers (0.13)', () => {
     expect(open.some((q) => q.highlightId === bike)).toBe(false);
     const fq = open.find((q) => q.highlightId === face)!;
     expect(fq.data).toEqual({ faces: [`ev-${face}.webp`], guess: 'Tineke Mevius' });
-    expect(fq.body).toBe('Iemand bij de deur. Voordeur, zo 8 nov, 20:00. Frigate denkt aan Tineke Mevius (82%), maar weet het niet zeker.'.replace('20:00', fq.body.match(/\d\d:\d\d/)![0]));
+    expect(fq.body).toBe('Bij de deur staat iemand. Voordeur, zo 8 nov, 20:00. Frigate denkt aan Tineke Mevius (82%), maar weet het niet zeker.'.replace('20:00', fq.body.match(/\d\d:\d\d/)![0]));
     expect(open.find((q) => q.highlightId === plain)!.data).toEqual({ faces: [] });
 
     // Without a readable face library people are still asked about, just without face crops.
@@ -714,6 +714,7 @@ describe('learning from answers (0.13)', () => {
     applyPersonAnswer(ask(unknown), 'onbekend', opts);
     expect(t.highlights.get(unknown)).toMatchObject({ aiRedo: false, aiStatus: 'done' });
     expect(namedDescription({ aiDescription: 'Een vrouw zet de kliko buiten.', personCount: null }, 'Vera Snippe')).toBe('Vera zet de kliko buiten.');
+    expect(namedDescription({ aiDescription: 'Iemand loopt de oprit op.', personCount: 1 }, 'Jasper Mevius')).toBe('Jasper loopt de oprit op.');
   });
 
   it('stores the kept face crops under the matching library name in Frigate', async () => {
@@ -933,7 +934,7 @@ describe('learning from answers (0.13)', () => {
     t.highlights.requestRedescribe(old);
     expect(t.highlights.aiPending(NOW - 86400, 3).map((c) => c.id)).toEqual([old, backfill]);
     t.highlights.setAiResult(backfill, 'Iemand bij de deur.', true, NOW);
-    expect(t.highlights.get(old)!.aiDescription).toBe('Iemand bij de deur.');
+    expect(t.highlights.get(old)!.aiDescription).toBe('Bij de deur staat iemand.');
     t.highlights.setAiResult(old, 'Tini parkeert haar auto.', true, NOW);
     expect(t.highlights.get(old)).toMatchObject({ aiRedo: false, aiDescription: 'Tini parkeert haar auto.' });
 

@@ -186,6 +186,7 @@ describe('household knowledge for the AI (0.30.0)', () => {
     const base = { matches: [], knownPlates: [], vehicles: [] };
     const verdict = { description: 'Een persoon loopt naar de camera met een doos.', realEvent: true };
     expect(checkVerdict(verdict, { ...base, recognized: ['Jasper Mevius'], persons: 1 }).description).toBe('Jasper loopt naar de camera met een doos.');
+    expect(checkVerdict({ ...verdict, description: 'Iemand loopt de oprit op.' }, { ...base, recognized: ['Jasper Mevius'], persons: 1 }).description).toBe('Jasper loopt de oprit op.');
     // Two people (counted from Frigate's tracked objects since 0.34.0): who is who is not clear.
     expect(checkVerdict(verdict, { ...base, recognized: ['Roel Snippe'], persons: 2 }).description).toBe(verdict.description);
     // Already named, or not starting with "Een persoon".
