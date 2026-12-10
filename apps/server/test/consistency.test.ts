@@ -61,7 +61,7 @@ describe('daily AI cap survives a restart (0.31.0)', () => {
 
 describe('one plate rule (0.31.0)', () => {
   it('keeps only plates with four characters or more and a digit, everywhere', () => {
-    expect(realPlates(['g-929-vd', 'SCHUUR', 'AB1', 'G929VD', '96 NBF 1'])).toEqual(['G929VD', '96NBF1']);
+    expect(realPlates(['g-929-vd', 'SCHUUR', 'AB1', 'G929VD', '96 NBF 1', 'ACHTERTHUIS1', 'KBP02B'])).toEqual(['G929VD', '96NBF1', 'KBP02B']);
     expect(platesOf([{ id: 'a', data: { recognized_license_plate: 'SCHUUR' } }, { id: 'b', data: { recognized_license_plate: 'XX-123-Y' } }])).toEqual(['XX123Y']);
   });
 });

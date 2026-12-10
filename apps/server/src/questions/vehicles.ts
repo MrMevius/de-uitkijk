@@ -36,12 +36,13 @@ export function makeModel(description: string): string | null {
 }
 
 /**
- * A plate Frigate read that can be real: four characters or more with a digit, upper case without dashes or spaces.
- * Frigate once read "SCHUUR" from the shed; Dutch plates always have a digit. One rule everywhere since 0.31.0 (the
- * importer, the questions and the AI each had their own before).
+ * A plate Frigate read that can be real: four to eight characters with a digit, upper case without dashes or spaces.
+ * Frigate once read "SCHUUR" from the shed; Dutch plates always have a digit. Since 0.45.3 at most eight: Frigate read
+ * the camera's own overlay "Achter t huis #1" as "ACHTERTHUIS1" and asked whose car that was. One rule everywhere since
+ * 0.31.0 (the importer, the questions and the AI each had their own before).
  */
 export const realPlates = (plates: string[]): string[] =>
-  [...new Set(plates.map((p) => p.toUpperCase().replace(/[^A-Z0-9]/g, '')))].filter((p) => p.length >= 4 && /\d/.test(p));
+  [...new Set(plates.map((p) => p.toUpperCase().replace(/[^A-Z0-9]/g, '')))].filter((p) => p.length >= 4 && p.length <= 8 && /\d/.test(p));
 
 /** Dutch colour words in a description, adjective forms included, mapped to the plain form ("zwarte" → "zwart"). */
 const COLOUR = /(?<![\p{L}])((?:donker|licht)?(?:zwart|witt|wit|grijs|grijz|zilver|rood|rod|blauw|groen|geel|gel|oranje|bruin|beige|paars|roze|antraciet)(?:e|en|kleurig)?|donkere?|lichte?)(?![\p{L}])/iu;

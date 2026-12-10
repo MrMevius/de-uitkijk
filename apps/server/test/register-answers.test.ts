@@ -172,6 +172,15 @@ describe('register upkeep (0.45.0)', () => {
     expect(householdQuestionApplies({ ...q, data: asked[0]!.data } as unknown as Question, store)).toBe(false);
   });
 
+  it('does not ask about the camera overlay Frigate read as a plate, and withdraws such a question (0.45.3)', () => {
+    const { store } = register();
+    const overlay = ['ACHTERTHUIS1', 'ACHTERTHUIS1', 'ACHTERTHUIS1', 'ACHTERTHUIS1'];
+    const seen = overlay.map((p, i) => sighting(String(i), [p]));
+    expect(householdQuestions(store, undefined, seen).some((q) => q.data.type === 'plate')).toBe(false);
+    const open = { id: 71, kind: 'household', data: { type: 'plate', plate: 'ACHTERTHUIS1', reads: 4, vehicle: '', facts: [] } } as unknown as Question;
+    expect(householdQuestionApplies(open, store)).toBe(false);
+  });
+
   it('asks whether a vehicle still exists when no fact it rested on is left', () => {
     const { store, johan } = register();
     const transit = store.addVehicle({ kind: 'bestelbus', make: 'Ford', model: 'Transit', plate: '20-WLJ-7', ownerId: johan.id }, ['feit 34'], [], NOW);

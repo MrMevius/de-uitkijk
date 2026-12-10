@@ -3,6 +3,10 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.45.3 — 2026-12-10
+
+- Huishouden: de vraag "Van wie is de auto met kenteken ACHTERTHUIS1?" verdwijnt. Frigate las de cameranaam in beeld ("Achter t huis #1") als kenteken. Een kenteken telt nu alleen als het 4 tot 8 tekens heeft, met minstens één cijfer.
+
 ## 0.45.2 — 2026-12-10
 
 - Vragen: de rolvraag ("Wie is …?") heeft nu de knop "Bezoeker" in plaats van "Vaste bezoeker", zoals in Huishouden. Ook iemand die af en toe langskomt, zoals Karel de Geus, past daar nu onder. Een bezoeker met een naam telt als bekend en dus minder zwaar mee voor de highlights.

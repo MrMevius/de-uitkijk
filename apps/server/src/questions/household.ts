@@ -195,6 +195,7 @@ export function householdQuestionApplies(q: Question, register: Register): boole
   if (d.type === 'same') return d.vehicleIds.every((id) => register.vehicles().some((v) => v.id === id));
   if (d.type === 'plate') {
     const key = plateKey(d.plate);
+    if (realPlates([key]).length === 0) return false;
     return !register.vehicles().some((v) => v.plate && platesClose(plateKey(v.plate), key));
   }
   if (d.type === 'gone') return register.vehicles().some((v) => v.id === d.vehicleId && v.sources.every((s) => /^feit \d+$/.test(s)));
