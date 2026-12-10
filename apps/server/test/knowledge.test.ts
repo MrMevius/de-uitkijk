@@ -164,6 +164,24 @@ describe('household knowledge for the AI (0.30.0)', () => {
     expect(checkVerdict({ ...verdict, description: 'De bestelbus van Bert rijdt weg.' }, { ...ctx, recognized: [], persons: 0, people: reg.people }).description).toBe('De bestelbus van Bert rijdt weg.');
   });
 
+  it('does not trust a known bicycle Frigate did not see (0.47.1)', () => {
+    const base = { matches: [], knownPlates: [], vehicles: [], recognized: [], persons: 1 };
+    const bike = 'witte fiets met rode achterreflector';
+    const verdict = {
+      description: 'Een persoon loopt met een witte fiets met rode achterreflector over de oprit.',
+      realEvent: true,
+      vehicle: bike,
+      vehicleKnown: true,
+      vehicles: [{ description: bike, known: true, kind: 'fiets' as const, colour: 'wit', make: '', model: '', plate: '', recognisable: true, subject: true }],
+    };
+    const unseen = checkVerdict(verdict, { ...base, objects: ['person'] });
+    expect(unseen.vehicleKnown).toBe(false);
+    expect(unseen.vehicles![0]!.known).toBe(false);
+    expect(checkVerdict(verdict, { ...base, objects: ['person', 'bicycle'] }).vehicleKnown).toBe(true);
+    expect(buildPrompt({ cameraName: 'Achter het huis 1', time: 't', objects: ['person'] })).toContain('Frigate zag in deze gebeurtenis geen fiets');
+    expect(buildPrompt({ cameraName: 'Oprit', time: 't', objects: ['person', 'bicycle'] })).not.toContain('geen fiets');
+  });
+
   it('puts the recognised first name in when the AI left it out, only when that is unambiguous', () => {
     const base = { matches: [], knownPlates: [], vehicles: [] };
     const verdict = { description: 'Een persoon loopt naar de camera met een doos.', realEvent: true };

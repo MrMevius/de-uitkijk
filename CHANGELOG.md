@@ -3,6 +3,11 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.47.1 — 2026-12-10
+
+- De AI ziet niet meer zo snel een bekende fiets die er niet is. Zag Frigate geen fiets, dan noemt de AI er alleen een als die echt op het beeld staat, en een kruiwagen, rolcontainer of kar is geen fiets. Op 10 december om 09:05 werd een groene kruiwagen nog "een witte fiets met rode achterreflector" (die van Noëlle); nu staat er "Een persoon duwt een kruiwagen over de oprit."
+- Een bekende fiets telt alleen nog als bekend (en dus minder zwaar) als Frigate ook een fiets zag.
+
 ## 0.47.0 — 2026-12-10
 
 - Krijgt één camera de focus en is die tegel minstens half zo breed als het scherm, dan toont het dashboard daar het scherpe 4K-beeld (main stream) in plaats van het 640×360-beeld. Het scherpe beeld verschijnt pas als het loopt; tot die tijd, en als het niet lukt, blijf je het gewone beeld zien. Na de focus gaat de tegel terug.

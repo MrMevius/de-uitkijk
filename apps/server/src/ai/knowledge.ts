@@ -286,7 +286,10 @@ export function checkVerdict(
   verdict: AiVerdict,
   ctx: { recognized: string[]; persons: number; matches: Vehicle[]; knownPlates: string[]; vehicles: Vehicle[]; objects?: string[]; people?: Person[]; plates?: string[] },
 ): AiVerdict {
-  const known = (d: string, k: boolean) => vehicleKnown(d, k, ctx);
+  // A known bicycle Frigate did not see is not trusted (since 0.47.1): on 2026-12-10 the AI saw Noëlle's white bicycle
+  // in a green wheelbarrow, and the highlight counted low as a known vehicle.
+  const bikeUnseen = ctx.objects !== undefined && !ctx.objects.includes('bicycle');
+  const known = (d: string, k: boolean, kind?: string) => (bikeUnseen && (kind === 'fiets' || vehicleNoun(d) === 'fiets') ? false : vehicleKnown(d, k, ctx));
   verdict = { ...verdict, ...completeVehicles(verdict) };
   let description = verdict.description;
   const names = [...new Set(ctx.recognized.map(firstName))];
@@ -320,7 +323,7 @@ export function checkVerdict(
     ...seen,
     ...(faceSeen ? { personSeen: 'onduidelijk' as const, realEvent: true } : {}),
     ...(verdict.vehicle ? { vehicleKnown: known(verdict.vehicle, verdict.vehicleKnown ?? false) } : {}),
-    ...(verdict.vehicles ? { vehicles: verdict.vehicles.map((v) => ({ ...v, known: known(v.description, v.known) })) } : {}),
+    ...(verdict.vehicles ? { vehicles: verdict.vehicles.map((v) => ({ ...v, known: known(v.description, v.known, v.kind) })) } : {}),
   };
 }
 

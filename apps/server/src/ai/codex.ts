@@ -156,6 +156,12 @@ export function buildPrompt(context: AiContext): string {
         (context.detail ? ' Het tweede beeld is een uitvergroting van die plek uit hetzelfde moment; gebruik het voor person_seen.' : ''),
     );
   }
+  // Frigate tracks bicycles; without one the AI took a wheelbarrow for a known bicycle (2026-12-10, since 0.47.1).
+  if (context.objects.includes('person') && !context.objects.includes('bicycle')) {
+    lines.push(
+      'Frigate zag in deze gebeurtenis geen fiets. Noem alleen een fiets als je die zelf duidelijk op het beeld ziet, en neem niet zomaar een fiets uit de bekende feiten over. Een kruiwagen, rolcontainer, kar, kinderwagen of steekwagen is geen fiets.',
+    );
+  }
   if (context.movement) {
     const arrives = context.movement === 'komt aan';
     const route = arrives ? 'vanaf de straat het erf op' : 'van het erf naar de straat';
