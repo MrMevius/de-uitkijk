@@ -3,6 +3,11 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.48.2 — 2026-12-13
+
+- Ziet de AI zelf niemand waar Frigate alleen een persoon meldde, en is er geen gezicht herkend, dan telt de highlight als ruis en verdwijnt hij uit de rotatie. Tot nu toe gebeurde dat alleen als de server "niemand" in de zin las; zei de AI het zelf, dan bleef het een echte gebeurtenis. Op 7 en 12 december kwam zo vijf keer "Niemand is zichtbaar bij de rolcontainers" (voordeur) in beeld.
+- Die vijf highlights van de afgelopen twee weken zijn eenmalig als ruis gemarkeerd; in het archief blijven ze staan.
+
 ## 0.48.1 — 2026-12-10
 
 - Is de eigenaar van een voertuig dezelfde persoon als die de AI al noemt, dan staat er "zijn" of "haar": "Mark loopt naar zijn auto" in plaats van "Mark loopt langs de auto van Mark".

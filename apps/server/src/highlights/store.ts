@@ -473,6 +473,11 @@ export class HighlightStore {
       .run(vehicleKnown ? 1 : 0, vehicles.length ? JSON.stringify(vehicles) : null, id);
   }
 
+  /** Corrects whether the AI's description counts as a real event, without describing the highlight again. */
+  setAiReal(id: string, realEvent: boolean): void {
+    this.db.prepare('UPDATE candidates SET ai_real = ? WHERE id = ?').run(realEvent ? 1 : 0, id);
+  }
+
   /**
    * An administrator's answer about who or what is in the highlight (from the questions tab). `known` marks
    * a named resident, visitor or vehicle owner, so the highlight counts low like a recognised face.

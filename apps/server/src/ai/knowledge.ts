@@ -311,17 +311,17 @@ export function checkVerdict(
   const nobody = verdict.personSeen !== 'nee' && persons > 0 && saysNobody(verdict.description);
   // "Ja" with nobody counted (since 0.42.0): the answer contradicts itself; a question is still asked.
   const uncounted = !nobody && verdict.personSeen === 'ja' && verdict.personsVisible === 0;
-  const seen = nobody
-    ? { personSeen: 'nee' as const, ...(ctx.objects?.every((o) => o === 'person') ? { realEvent: false } : {}) }
-    : uncounted
-      ? { personSeen: 'onduidelijk' as const }
-      : {};
+  const seen = nobody ? { personSeen: 'nee' as const } : uncounted ? { personSeen: 'onduidelijk' as const } : {};
+  // Nobody there and Frigate reported only a person: noise, also when the AI said "nee" itself but kept real_event true
+  // (since 0.48.2). On 2026-12-07 and 12 "Niemand is zichtbaar bij de rolcontainers" at the front door stayed in the rotation.
+  const noise = (nobody || verdict.personSeen === 'nee') && !!ctx.objects?.includes('person') && ctx.objects.every((o) => o === 'person');
   // Frigate recognised a face: somebody was there, even if the AI does not see them on its still (since 0.39.0).
   const faceSeen = names.length > 0 && (verdict.personSeen === 'nee' || nobody);
   return {
     ...verdict,
     description,
     ...seen,
+    ...(noise ? { realEvent: false } : {}),
     ...(faceSeen ? { personSeen: 'onduidelijk' as const, realEvent: true } : {}),
     ...(verdict.vehicle ? { vehicleKnown: known(verdict.vehicle, verdict.vehicleKnown ?? false) } : {}),
     ...(verdict.vehicles ? { vehicles: verdict.vehicles.map((v) => ({ ...v, known: known(v.description, v.known, v.kind) })) } : {}),

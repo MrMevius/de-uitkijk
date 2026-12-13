@@ -173,6 +173,17 @@ if (highlightStore && ai && !highlightStore.getMeta('person_noise_recheck')) {
   highlightStore.setMeta('person_noise_recheck', '1');
 }
 
+// Since 0.48.2 the AI's own "nee" with only a person from Frigate (and no face) is noise. Descriptions of the last two
+// weeks are checked once, without AI calls (five front-door bins on the copy of 2026-12-13).
+if (highlightStore && !highlightStore.getMeta('person_nee_noise_0482')) {
+  for (const c of highlightStore.candidatesSince(Date.now() / 1000 - 14 * 86400)) {
+    const objects = c.labels.map((l) => l.replace(/-verified$/, ''));
+    if (c.aiStatus !== 'done' || c.aiPersonSeen !== 'nee' || c.aiRealEvent !== true || c.subLabels.length) continue;
+    if (objects.includes('person') && objects.every((o) => o === 'person')) highlightStore.setAiReal(c.id, false);
+  }
+  highlightStore.setMeta('person_nee_noise_0482', '1');
+}
+
 // Since 0.30.0 the server decides vehicle matches it can be sure of (plates) and vague cars are never known. The
 // vehicles of the last two weeks are checked once with those rules, without new AI calls. Again in 0.46.0 for the
 // only register vehicle of a make and model (`onlyOfType`).

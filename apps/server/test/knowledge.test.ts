@@ -204,6 +204,12 @@ describe('household knowledge for the AI (0.30.0)', () => {
     // With a moving car the event can still be real; a recognised face still wins.
     expect(checkVerdict(carport, { ...base, recognized: [], persons: 1, objects: ['person', 'car'] })).toMatchObject({ personSeen: 'nee', realEvent: true });
     expect(checkVerdict(carport, { ...base, recognized: ['Jasper Mevius'], persons: 1 })).toMatchObject({ personSeen: 'onduidelijk', realEvent: true });
+    // The AI's own "nee" with real_event true is noise too when Frigate reported only a person (0.48.2; 2026-12-12).
+    const bins = { description: 'Niemand is zichtbaar bij de rolcontainers.', realEvent: true, personSeen: 'nee' as const };
+    expect(checkVerdict(bins, { ...base, recognized: [], persons: 1, objects: ['person'] })).toMatchObject({ personSeen: 'nee', realEvent: false });
+    expect(checkVerdict(bins, { ...base, recognized: [], persons: 1, objects: ['person', 'car'] })).toMatchObject({ realEvent: true });
+    expect(checkVerdict(bins, { ...base, recognized: ['Jasper Mevius'], persons: 1, objects: ['person'] })).toMatchObject({ personSeen: 'onduidelijk', realEvent: true });
+    expect(checkVerdict({ ...bins, personSeen: 'onduidelijk' as const, description: 'Een persoon bij de kliko’s.' }, { ...base, recognized: [], persons: 1, objects: ['person'] })).toMatchObject({ realEvent: true });
     for (const text of [
       'Er staan twee afvalcontainers bij de voordeur; er is niemand zichtbaar.',
       'Er is niemand zichtbaar; er staan auto’s geparkeerd op de oprit.',
