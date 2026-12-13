@@ -5,7 +5,11 @@
       "name": "Oprit / Pad",
       "frigateCamera": "Vriezenveen_oprit",
       "streams": { "main": "oprit_main", "sub": "oprit_sub" },
-      "scene": "De camera hangt aan de zijgevel van het huis (de muur rechts in beeld) en kijkt over de oprit naar de straat. Van de camera af is naar de straat, naar de camera toe is naar achter het huis. Links van de oprit en aan het eind wonen de buren of ligt de overkant van de straat. Vlak onder de camera, langs de gevel, staan vaak auto’s geparkeerd.",
+      "scene": "De camera hangt aan de zijgevel van het huis (de muur rechts in beeld) en kijkt over de oprit naar de straat. Van de camera af is naar de straat, naar de camera toe is naar achter het huis. Links van de oprit en aan het eind wonen de buren of ligt de overkant van de straat. Aan het eind van de oprit is rechts de voordeur en verderop de straat. Vlak onder de camera, langs de gevel, staan vaak auto’s geparkeerd.",
+      "spots": [
+        { "name": "het erf achter het huis", "box": [0.15, 0.88, 1, 1] },
+        { "name": "het eind van de oprit", "box": [0.6, 0.38, 0.88, 0.65] }
+      ],
       "street": [[0.6, 0.4, 0.85, 0.63]]
     },
     {
@@ -13,7 +17,12 @@
       "name": "Voordeur",
       "frigateCamera": "Vriezenveen_voordeur",
       "streams": { "main": "voordeur_main", "sub": "voordeur_sub" },
-      "scene": "De camera hangt in de voordeur en kijkt naar buiten, over het pad langs de heg en de kliko’s naar de oprit. Van de camera af is de deur uit, naar buiten; naar de camera toe is naar de voordeur, naar binnen. Rechts naast het pad, tegen de heg, staan twee of drie kliko’s; op een nachtbeeld lijken die soms op een persoon."
+      "scene": "De camera hangt in de voordeur en kijkt naar buiten, over het pad langs de heg en de kliko’s naar de oprit. Van de camera af is de deur uit, naar buiten; naar de camera toe is naar de voordeur, naar binnen. Rechts naast het pad, tegen de heg, staan twee of drie kliko’s; op een nachtbeeld lijken die soms op een persoon.",
+      "spots": [
+        { "name": "de voordeur", "box": [0.5, 0.85, 0.85, 1] },
+        { "name": "de kliko’s", "box": [0.5, 0.25, 0.66, 0.68] },
+        { "name": "het pad naar de oprit", "box": [0.55, 0.1, 0.85, 0.4] }
+      ]
     },
     {
       "id": "achter_1",
@@ -21,6 +30,13 @@
       "frigateCamera": "Vriezenveen_achter_thuis_1",
       "streams": { "main": "achter_1_main", "sub": "achter_1_sub" },
       "scene": "De camera hangt aan de achtergevel van het huis en kijkt over het erf achter het huis naar de schuur met carport en de parkeerplaatsen daarachter. Naar de camera toe is naar het huis; rechtsonder komt de oprit langs het huis vanaf de straat. Van de camera af is naar de schuur of de parkeerplaatsen. Links voor de schuur en onder de carport staan bijna altijd geparkeerde auto’s, achterin bij het gras de vaste parkeerplaatsen. Achter de carport staan een tafel en spullen die ’s nachts door een lamp worden verlicht; daar staat meestal niemand.",
+      "spots": [
+        { "name": "de oprit langs het huis", "box": [0.75, 0.62, 1, 1] },
+        { "name": "het huis", "box": [0.2, 0.88, 0.75, 1] },
+        { "name": "de carport", "box": [0.28, 0.18, 0.47, 0.46] },
+        { "name": "de schuur", "box": [0.08, 0.15, 0.28, 0.46] },
+        { "name": "de parkeerplaatsen achterin", "box": [0.47, 0.06, 0.7, 0.26] }
+      ],
       "street": [[0, 0.9, 1, 1], [0.75, 0.7, 1, 1]]
     },
     {
@@ -28,7 +44,12 @@
       "name": "Achter het huis 2 / Schuur",
       "frigateCamera": "Vriezenveen_achter_thuis_2",
       "streams": { "main": "achter_2_main", "sub": "achter_2_sub" },
-      "scene": "De camera hangt aan de hoek van de schuur (de muur rechts in beeld) en kijkt over het erf terug naar het huis. Van de camera af is naar het erf achter het huis en het huis; naar de camera toe is naar de achterkant van de schuur en het land erachter. Onderaan in beeld, vlak voor de camera, staan vaak geparkeerde auto’s; rechts tegen de schuur staan een terrasverwarmer en spullen, en verderop onder de carport auto’s."
+      "scene": "De camera hangt aan de hoek van de schuur (de muur rechts in beeld) en kijkt over het erf terug naar het huis. Van de camera af is naar het erf achter het huis en het huis; naar de camera toe is naar de achterkant van de schuur en het land erachter. Onderaan in beeld, vlak voor de camera, staan vaak geparkeerde auto’s; rechts tegen de schuur staan een terrasverwarmer en spullen, en verderop onder de carport auto’s.",
+      "spots": [
+        { "name": "achter de schuur", "box": [0, 0.85, 1, 1] },
+        { "name": "de carport", "box": [0.6, 0.36, 0.72, 0.55] },
+        { "name": "het erf achter het huis", "box": [0.3, 0.33, 0.6, 0.55] }
+      ]
     }
   ]
 }

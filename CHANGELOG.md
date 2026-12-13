@@ -3,6 +3,11 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.51.0 — 2026-12-13
+
+- Elke camera heeft nu vaste plekken in beeld, zoals de voordeur, de kliko's, de carport, de parkeerplaatsen achterin en de oprit langs het huis. Loopt iemand van de ene plek naar de andere, dan hoort de AI dat met die namen. Daardoor staat er nu bijvoorbeeld "Iemand loopt van de voordeur naar het pad richting de oprit", "Tineke loopt vanaf de carport naar het huis" en "Jasper loopt naar de carport".
+- Beheer → Situatie toont per camera een daglichtbeeld met de vaste plekken (blauw) en de straatkant voor auto's (oranje), zodat je kunt controleren of ze kloppen.
+
 ## 0.50.2 — 2026-12-13
 
 - De situatie per camera noemt nu ook wat er normaal staat: de kliko's naast het pad bij de voordeur, de geparkeerde auto's voor de schuur en onder de carport, de verlichte spullen achter de carport. Zo ziet de AI de kliko's minder snel als persoon. Op 12 december schreef hij bij de voordeur nog drie keer op rij "Iemand loopt vanaf de oprit naar de voordeur" terwijl daar niemand was; nu is dat drie keer ruis.

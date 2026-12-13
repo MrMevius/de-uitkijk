@@ -38,6 +38,10 @@ describe('camera configuration', () => {
     // How the camera hangs, for the AI (0.49.0): every real camera has one.
     expect(parseCameraConfig(readConfig('cameras.json')).every((c) => c.scene && c.scene.length <= 600)).toBe(true);
     expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), scene: ' ' }] })).toThrow(CameraConfigError);
+    // Named spots (0.51.0).
+    expect(parseCameraConfig(readConfig('cameras.json')).every((c) => (c.spots?.length ?? 0) > 0)).toBe(true);
+    expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), spots: [{ name: 'x', box: [0, 0, 2, 1] }] }] })).toThrow(CameraConfigError);
+    expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), spots: [{ name: '', box: [0, 0, 1, 1] }] }] })).toThrow(CameraConfigError);
   });
 
   it('rejects more than nine cameras', () => {

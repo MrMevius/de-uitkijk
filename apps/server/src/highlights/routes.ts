@@ -99,6 +99,13 @@ export function registerHighlights(app: FastifyInstance, { store, clips, frigate
   app.get<{ Params: { id: string }; Querystring: { download?: string } }>('/api/highlights/:id/clip.mp4', video('clip'));
   app.get<{ Params: { id: string }; Querystring: { download?: string } }>('/api/highlights/:id/event.mp4', video('event'));
 
+  // A daylight snapshot per camera for the spots on Beheer → Situatie (since 0.51.0).
+  app.get<{ Params: { id: string } }>('/api/admin/cameras/:id/still.webp', async (request, reply) => {
+    const image = store.daylightThumbnail(request.params.id);
+    if (!image) return reply.code(404).send({ error: 'Geen afbeelding' });
+    return reply.header('content-type', 'image/webp').header('cache-control', 'private, max-age=3600').send(Buffer.from(image));
+  });
+
   app.get('/api/admin/ai', async () => (aiStatus ? aiStatus() : { enabled: false }));
 
   app.get('/api/admin/highlights/stats', async () => {

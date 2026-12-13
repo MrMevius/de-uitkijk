@@ -388,6 +388,20 @@ export class HighlightStore {
     this.db.prepare('UPDATE candidates SET thumbnail = ? WHERE id = ? AND deleted = 0').run(webp, id);
   }
 
+  /**
+   * The newest daylight snapshot of a camera (10:00-15:00 UTC), for drawing its named spots on Beheer → Situatie (since
+   * 0.51.0). A stored highlight snapshot, so no camera session is opened and the picture is not dark at night.
+   */
+  daylightThumbnail(camera: string): Uint8Array | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT thumbnail FROM candidates WHERE camera = ? AND deleted = 0 AND thumbnail IS NOT NULL
+           AND CAST(strftime('%H', start_time, 'unixepoch') AS INTEGER) BETWEEN 10 AND 14 ORDER BY start_time DESC LIMIT 1`,
+      )
+      .get(camera) as { thumbnail: Uint8Array } | undefined;
+    return row?.thumbnail;
+  }
+
   thumbnail(id: string): Uint8Array | undefined {
     const row = this.db.prepare('SELECT thumbnail FROM candidates WHERE id = ? AND deleted = 0').get(id) as
       | { thumbnail: Uint8Array | null }

@@ -1,4 +1,4 @@
-import type { Camera } from '@uitkijk/shared';
+import type { Camera, CameraSpot } from '@uitkijk/shared';
 import {
   buildBaseline,
   FEEDBACK_WINDOW_S,
@@ -168,23 +168,28 @@ const PLACES = [
  * How the person the still is taken for moved through the picture, in words for the prompt (since 0.49.0): "kwam
  * rechtsonder het beeld in en liep naar boven in het midden, van de camera af". The AI sees one still; on 2026-12-12
  * at the front door it wrote "loopt naar de voordeur" for somebody walking away from the camera above that door.
- * Only image terms: at Achter het huis 1 the bottom edge is the street for cars but the house for people.
+ * Image terms, because at Achter het huis 1 the bottom edge is the street for cars but the house for people; since
+ * 0.51.0 a start or end in one of the camera's named spots says that place instead ("kwam vanaf het huis en liep naar
+ * de carport").
  */
-export function personRoute(events: FrigateEvent[], camera: string): string | null {
+export function personRoute(events: FrigateEvent[], camera: string, spots: CameraSpot[] = []): string | null {
   const person = bestPerson(events, camera);
   const path = person?.data?.path_data ?? [];
   if (path.length < 3 || pathSpan(person!) < ROUTE_SPAN) return null;
   const third = (v: number) => Math.min(2, Math.max(0, Math.floor(v * 3)));
   const place = ([x, y]: [number, number]) => PLACES[third(y)]![third(x)]!;
+  const spot = ([x, y]: [number, number]) => spots.find(({ box: [x0, y0, x1, y1] }) => x >= x0! && x <= x1! && y >= y0! && y <= y1!)?.name;
   const edge = ([x, y]: [number, number]) => x <= EDGE || x >= 1 - EDGE || y <= EDGE || y >= 1 - EDGE;
   const from = path[0]![0];
   const to = path.at(-1)![0];
   const dy = to[1] - from[1];
   const depth = dy > 0.1 ? 'naar de camera toe' : dy < -0.1 ? 'van de camera af' : '';
-  const start = edge(from) ? `kwam ${place(from)} het beeld in` : `begon ${place(from)} in beeld`;
-  // Within one ninth of the picture only the depth says something.
-  if (place(from) === place(to)) return depth ? `${start} en liep ${depth}` : null;
-  const end = edge(to) ? `liep ${place(to)} het beeld uit` : `liep naar ${place(to).replace(/^in het midden$/, 'het midden')}`;
+  const [fromSpot, toSpot] = [spot(from), spot(to)];
+  // Staying in one spot, or within one ninth of the picture: only the depth says something.
+  if (fromSpot && fromSpot === toSpot) return depth ? `bleef bij ${fromSpot} en liep ${depth}` : null;
+  const start = fromSpot ? `kwam vanaf ${fromSpot}` : edge(from) ? `kwam ${place(from)} het beeld in` : `begon ${place(from)} in beeld`;
+  if (!fromSpot && !toSpot && place(from) === place(to)) return depth ? `${start} en liep ${depth}` : null;
+  const end = toSpot ? `liep naar ${toSpot}` : edge(to) ? `liep ${place(to)} het beeld uit` : `liep naar ${place(to).replace(/^in het midden$/, 'het midden')}`;
   return `${start} en ${end}${depth ? `, ${depth}` : ''}`;
 }
 

@@ -26,6 +26,16 @@ export interface CameraConfig {
    * is naar het huis"), since 0.49.0. One still does not show where the house or the street is.
    */
   scene?: string;
+  /**
+   * Named places in this view, as boxes [x0, y0, x1, y1] in fractions of the frame ("de carport"), since 0.51.0. A
+   * person's Frigate path that starts or ends in one is worded with its name; the first box that holds a point wins.
+   */
+  spots?: CameraSpot[];
+}
+
+export interface CameraSpot {
+  name: string;
+  box: number[];
 }
 
 export type CameraAvailability = 'online' | 'offline' | 'unknown';

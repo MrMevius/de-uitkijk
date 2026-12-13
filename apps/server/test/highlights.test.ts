@@ -124,6 +124,17 @@ describe('selection', () => {
     expect(personRoute([person(0.6, [0.1, 0.1], [0.5, 0.5], [0.9, 0.9]), person(0.9, [0.51, 0.16], [0.52, 0.16], [0.51, 0.17])], 'cam')).toBeNull();
     expect(personRoute([person(0.8, [0.1, 0.5], [0.9, 0.5])], 'cam')).toBeNull();
     expect(personRoute([person(0.8, [0.1, 0.5], [0.5, 0.5], [0.9, 0.5])], 'other')).toBeNull();
+    // Named spots of the camera (0.51.0): Tineke on 2026-12-13 08:24 at Achter het huis 1, Jasper on 2026-12-11.
+    const spots = [
+      { name: 'de oprit langs het huis', box: [0.75, 0.62, 1, 1] },
+      { name: 'het huis', box: [0.2, 0.88, 0.75, 1] },
+      { name: 'de carport', box: [0.28, 0.18, 0.47, 0.46] },
+    ];
+    expect(personRoute([person(0.8, [0.95, 0.85], [0.7, 0.5], [0.42, 0.31])], 'cam', spots)).toBe('kwam vanaf de oprit langs het huis en liep naar de carport, van de camera af');
+    expect(personRoute([person(0.8, [0.51, 1], [0.47, 0.6], [0.43, 0.37])], 'cam', spots)).toBe('kwam vanaf het huis en liep naar de carport, van de camera af');
+    // Outside the spots the image terms stay; within one spot only the depth.
+    expect(personRoute([person(0.8, [0.05, 0.74], [0.1, 0.5], [0.6, 0.39])], 'cam', spots)).toBe('begon linksonder in beeld en liep naar het midden, van de camera af');
+    expect(personRoute([person(0.8, [0.3, 0.2], [0.35, 0.3], [0.4, 0.45])], 'cam', spots)).toBe('bleef bij de carport en liep naar de camera toe');
   });
 
   it('tells arriving from leaving vehicles by their Frigate path at the street side (0.46.0)', () => {
@@ -446,6 +457,20 @@ describe('highlight API', () => {
     const archive = (await t.app.inject({ url: '/api/highlights?minScore=3.5', headers: { cookie } })).json();
     expect(archive).toMatchObject({ total: 2 });
     expect((await t.app.inject({ url: '/api/highlights/h1/thumb.webp', headers: { cookie } })).statusCode).toBe(200);
+  });
+
+  it('serves an administrator the newest daylight snapshot of a camera (0.51.0)', async () => {
+    const t = await setupApi();
+    const admin = await t.login('beheer', 'admin');
+    const viewer = await t.login('kijker', 'viewer');
+    const url = '/api/admin/cameras/voordeur/still.webp';
+    // h1 (09:00 UTC) is before the daylight hours, so there is no picture yet.
+    expect((await t.app.inject({ url, headers: admin })).statusCode).toBe(404);
+    t.store.setThumbnail('h2', new Uint8Array([1, 2, 3]));
+    const res = await t.app.inject({ url, headers: admin });
+    expect(res.statusCode).toBe(200);
+    expect([...res.rawPayload]).toEqual([1, 2, 3]);
+    expect((await t.app.inject({ url, headers: viewer })).statusCode).toBe(403);
   });
 
   it('searches the archive by words, nicknames and plates, and lists highlights without a rating (0.27.0)', async () => {

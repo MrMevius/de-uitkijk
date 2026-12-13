@@ -103,7 +103,7 @@ function stubApi(role: 'admin' | 'viewer') {
       if (url === '/api/state')
         return json({
           cameras: [
-            { id: 'oprit', name: 'Oprit / Pad', scene: 'De camera hangt aan de zijgevel en kijkt naar de straat.' },
+            { id: 'oprit', name: 'Oprit / Pad', scene: 'De camera hangt aan de zijgevel en kijkt naar de straat.', spots: [{ name: 'het erf', box: [0, 0.9, 1, 1] }], street: [[0.6, 0.4, 0.85, 0.63]] },
             { id: 'nieuw', name: 'Nieuwe camera' },
           ],
         });
@@ -143,6 +143,11 @@ describe('admin page', () => {
     const plan = screen.getByRole('img', { name: /Plattegrond/ });
     expect(plan.querySelectorAll('.ui-site__cam')).toHaveLength(1);
     expect(plan.querySelector('.ui-site__number')!.textContent).toBe('1');
+    // The camera's daylight snapshot with its spots and street side (0.51.0).
+    expect(screen.getByAltText('Beeld van Oprit / Pad').getAttribute('src')).toBe('/api/admin/cameras/oprit/still.webp');
+    expect(screen.getByText('het erf')).toBeTruthy();
+    expect(document.querySelectorAll('.ui-site__spot')).toHaveLength(1);
+    expect(document.querySelectorAll('.ui-site__street')).toHaveLength(1);
   });
 
   it('follows the URL fragment to switch tabs', async () => {

@@ -73,7 +73,7 @@ Zabbix polls it; the items and triggers are in the homelab repository (`operatio
 | Vragen | Questions and suggestions from the system ([questions.md](questions.md)) | admins |
 | Gebruikers | Users, roles, one-time links, removal | admins |
 | Highlights | The archive (also at `/archief`) | everyone |
-| Situatie | Schematic site plan with where each camera hangs and looks, and the `scene` sentence the AI gets per camera (since 0.50.0; the drawing is `apps/web/src/admin/site-plan.ts`, traced from the operator's site map of 2026-12-13) | admins |
+| Situatie | Schematic site plan with where each camera hangs and looks, and the `scene` sentence the AI gets per camera (since 0.50.0; the drawing is `apps/web/src/admin/site-plan.ts`, traced from the operator's site map of 2026-12-13); per camera its newest daylight snapshot (`GET /api/admin/cameras/:id/still.webp`, a stored highlight snapshot taken 10:00-15:00 UTC) with the named spots and the street side drawn on it (since 0.51.0) | admins |
 | AI | AI status and the household facts | admins |
 | Mijn account | Change the own password (other sessions end), log out | everyone |
 

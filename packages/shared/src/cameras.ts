@@ -44,11 +44,20 @@ export function parseCameraConfig(input: unknown): Camera[] {
       }
       frigateNames.add(raw.frigateCamera);
     }
+    const box = (b: unknown) =>
+      Array.isArray(b) && b.length === 4 && b.every((v) => typeof v === 'number' && v >= 0 && v <= 1) && b[0] < b[2] && b[1] < b[3];
     if (raw.street !== undefined) {
-      const box = (b: unknown) =>
-        Array.isArray(b) && b.length === 4 && b.every((v) => typeof v === 'number' && v >= 0 && v <= 1) && b[0] < b[2] && b[1] < b[3];
       if (!Array.isArray(raw.street) || !raw.street.every(box)) {
         throw new CameraConfigError(`${where}: street must be a list of [x0, y0, x1, y1] boxes within 0..1`);
+      }
+    }
+    if (raw.spots !== undefined) {
+      const spot = (x: unknown) => {
+        const v = x as { name?: unknown; box?: unknown } | null;
+        return typeof v?.name === 'string' && v.name.trim() !== '' && v.name.length <= 60 && box(v.box);
+      };
+      if (!Array.isArray(raw.spots) || !raw.spots.every(spot)) {
+        throw new CameraConfigError(`${where}: spots must be a list of { name, box: [x0, y0, x1, y1] } within 0..1`);
       }
     }
     if (raw.scene !== undefined && (typeof raw.scene !== 'string' || raw.scene.trim() === '' || raw.scene.length > 600)) {
@@ -61,6 +70,7 @@ export function parseCameraConfig(input: unknown): Camera[] {
       streams: { main: raw.streams!.main, sub: raw.streams!.sub },
       ...(raw.street ? { street: raw.street } : {}),
       ...(raw.scene ? { scene: raw.scene.trim() } : {}),
+      ...(raw.spots ? { spots: raw.spots.map((x) => ({ name: x.name.trim(), box: x.box })) } : {}),
       order,
       availability: 'unknown',
     };
