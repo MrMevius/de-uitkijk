@@ -3,6 +3,10 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.50.0 — 2026-12-13
+
+- Nieuw tabblad Beheer → Situatie: een plattegrond van huis, schuur, erf, oprit en straat met de vier camera's en hun kijkrichting. Per camera staat ernaast de zin die de AI over die camera krijgt. Wijs je een camera aan, dan licht die op de kaart en in de lijst op.
+
 ## 0.49.0 — 2026-12-13
 
 - De AI weet nu per camera hoe die hangt en waar hij naar kijkt: de voordeurcamera hangt in de deur en kijkt naar buiten, achter het huis kijkt de camera vanaf het huis naar de schuur, enzovoort. Tot nu toe zag de AI één los beeld en wist hij niet waar het huis of de straat was.

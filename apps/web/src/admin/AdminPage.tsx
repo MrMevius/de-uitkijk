@@ -9,6 +9,7 @@ import { FacesTab } from './FacesTab.tsx';
 import { HouseholdTab } from './HouseholdTab.tsx';
 import { OverviewTab } from './OverviewTab.tsx';
 import { QuestionsTab } from './QuestionsTab.tsx';
+import { SiteTab } from './SiteTab.tsx';
 import { Icon, type IconName } from './ui.tsx';
 import { UsersTab } from './UsersTab.tsx';
 
@@ -39,6 +40,7 @@ const TABS: Tab[] = [
   { id: 'gebruikers', label: 'Gebruikers', icon: 'users', adminOnly: true, render: ({ me }) => <UsersTab me={me} /> },
   { id: 'highlights', label: 'Highlights', icon: 'highlights', adminOnly: false, render: () => <ArchiveView embedded /> },
   { id: 'huishouden', label: 'Huishouden', icon: 'home', adminOnly: true, render: () => <HouseholdTab /> },
+  { id: 'situatie', label: 'Situatie', icon: 'map', adminOnly: true, render: () => <SiteTab /> },
   { id: 'ai', label: 'AI', icon: 'ai', adminOnly: true, render: () => <AiTab /> },
   { id: 'ai-log', label: 'AI-log', icon: 'ai', adminOnly: true, render: () => <AiCallsTab /> },
   { id: 'gezichten', label: 'Gezichten', icon: 'account', adminOnly: true, render: () => <FacesTab /> },

@@ -100,7 +100,13 @@ function stubApi(role: 'admin' | 'viewer') {
         return json({ days: [period('2026-11-12', 2), period('2026-11-11', 1), quiet('2026-11-10')], weeks: [period('2026-11-09', 3)] });
       }
       if (url.startsWith('/api/highlights')) return json({ items: [], total: 0 });
-      if (url === '/api/state') return json({ cameras: [] });
+      if (url === '/api/state')
+        return json({
+          cameras: [
+            { id: 'oprit', name: 'Oprit / Pad', scene: 'De camera hangt aan de zijgevel en kijkt naar de straat.' },
+            { id: 'nieuw', name: 'Nieuwe camera' },
+          ],
+        });
       return new Response('{}', { status: 404 });
     }),
   );
@@ -110,7 +116,7 @@ describe('admin page', () => {
   it('shows all tabs to administrators, starting with the overview', async () => {
     stubApi('admin');
     render(<AdminPage />);
-    await waitFor(() => expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overzicht', 'Vragen2', 'Gebruikers', 'Highlights', 'Huishouden', 'AI', 'AI-log', 'Gezichten', 'Mijn account']));
+    await waitFor(() => expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overzicht', 'Vragen2', 'Gebruikers', 'Highlights', 'Huishouden', 'Situatie', 'AI', 'AI-log', 'Gezichten', 'Mijn account']));
     expect(await screen.findByText(/versie 0\.9\.0/)).toBeTruthy();
     // The change log sits at the bottom of the sidebar, right above the dashboard link.
     const foot = screen.getByText('Naar dashboard').closest('.admin__sidefoot')!;
@@ -123,6 +129,20 @@ describe('admin page', () => {
     expect(await screen.findByText('Winkel-tv · Windows · Chrome')).toBeTruthy();
     expect(screen.getByText(/oude versie/)).toBeTruthy();
     expect(screen.getByText(/laatst gezien 2 uur geleden/)).toBeTruthy();
+  });
+
+  it('shows where the cameras hang, with the sentence the AI gets (0.50.0)', async () => {
+    stubApi('admin');
+    location.hash = '#situatie';
+    render(<AdminPage />);
+    expect(await screen.findByText('1. Oprit / Pad')).toBeTruthy();
+    expect(screen.getByText('De camera hangt aan de zijgevel en kijkt naar de straat.')).toBeTruthy();
+    expect(screen.getByText(/Geen situatie ingesteld/)).toBeTruthy();
+    expect(screen.getByText('Staat niet op de plattegrond.')).toBeTruthy();
+    // Only cameras of the configuration are drawn, with their number.
+    const plan = screen.getByRole('img', { name: /Plattegrond/ });
+    expect(plan.querySelectorAll('.ui-site__cam')).toHaveLength(1);
+    expect(plan.querySelector('.ui-site__number')!.textContent).toBe('1');
   });
 
   it('follows the URL fragment to switch tabs', async () => {

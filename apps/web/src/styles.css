@@ -1585,6 +1585,107 @@ body,
   color: #c3cad6;
 }
 
+/* Site plan (Beheer → Situatie, since 0.50.0) */
+.ui-site {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .ui-site {
+    grid-template-columns: 1fr;
+  }
+}
+.ui-site__plan svg {
+  display: block;
+  width: 100%;
+  max-height: 75vh;
+}
+.ui-site__area {
+  stroke-width: 3;
+}
+.ui-site__area--street {
+  fill: #2a2f38;
+  stroke: #3a414d;
+}
+.ui-site__area--neighbour {
+  fill: none;
+  stroke: var(--ui-border-strong);
+  stroke-dasharray: 10 8;
+}
+.ui-site__area--paved {
+  fill: #1b212b;
+  stroke: #2a3240;
+}
+.ui-site__area--hedge {
+  fill: #1f3a28;
+  stroke: #2b5236;
+}
+.ui-site__area--shed {
+  fill: #3a2f25;
+  stroke: #5c4a39;
+}
+.ui-site__area--house {
+  fill: #4a2e28;
+  stroke: #7a4a3f;
+}
+.ui-site__label {
+  fill: var(--ui-text);
+  font-size: 26px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.ui-site__label--neighbour,
+.ui-site__label--street {
+  fill: var(--ui-muted);
+}
+.ui-site__label--street {
+  font-size: 34px;
+}
+.ui-site__north {
+  fill: var(--ui-muted);
+  font-size: 28px;
+  text-anchor: end;
+}
+.ui-site__cone {
+  fill: var(--ui-accent-soft);
+  stroke: rgba(79, 140, 255, 0.45);
+  stroke-width: 2;
+  transition: fill 0.15s;
+}
+.ui-site__cone--active {
+  fill: rgba(79, 140, 255, 0.35);
+  stroke: var(--ui-accent);
+}
+.ui-site__cam {
+  cursor: pointer;
+}
+.ui-site__cam circle {
+  fill: var(--ui-accent);
+  stroke: var(--ui-bg);
+  stroke-width: 4;
+}
+.ui-site__cam .ui-site__badge {
+  fill: var(--ui-surface-2);
+  stroke: var(--ui-accent);
+}
+.ui-site__cam--active .ui-site__badge {
+  fill: var(--ui-accent);
+}
+.ui-site__number {
+  fill: var(--ui-text);
+  font-size: 24px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.ui-site__camera--active .ui-card {
+  border-color: var(--ui-accent);
+}
+
 /* AI log (Beheer → AI-log) */
 .ui-aicall {
   padding: 0;
