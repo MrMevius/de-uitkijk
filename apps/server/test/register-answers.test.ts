@@ -4,7 +4,7 @@ import { personProposals } from '../src/household/bundle.ts';
 import { HouseholdStore } from '../src/household/store.ts';
 import { redundantFact } from '../src/ai/knowledge.ts';
 import type { StoredCandidate } from '../src/highlights/store.ts';
-import { answerHousehold, householdQuestionApplies, householdQuestions, registerVehicleAnswer, sameVehicles } from '../src/questions/household.ts';
+import { answerHousehold, attributive, householdQuestionApplies, householdQuestions, registerVehicleAnswer, sameVehicles } from '../src/questions/household.ts';
 import { QuestionStore, type Question } from '../src/questions/store.ts';
 import { vehicleParts } from '../src/questions/vehicles.ts';
 
@@ -199,6 +199,19 @@ describe('register upkeep (0.45.0)', () => {
     answerHousehold(gone!, { keep: false }, answerCtx);
     expect(store.vehicle(transit.id)).toBeUndefined();
     expect(store.history(5).map((h) => h.text)).toContain('Voertuig verwijderd: Ford Transit, kenteken 20-WLJ-7 van Johan Mevius (vraag 80)');
+  });
+
+  it('names a vehicle with its colour as an adjective and does not ask a courier for make or plate (0.51.1)', () => {
+    const { store } = register();
+    const dpd = store.addPerson({ name: 'DPD' }, [], [], NOW);
+    const van = store.addVehicle({ kind: 'bestelbus', colour: 'rood', ownerId: dpd.id }, [], [], NOW);
+    const make = () => householdQuestions(store, undefined).find((q) => q.data.type === 'vehicle' && 'vehicleId' in q.data && q.data.vehicleId === van.id);
+    // On 2026-12-10 this was "Welk merk en model is de rood van DPD?".
+    expect(make()?.title).toBe('Welk merk en model is de rode bestelbus van DPD?');
+    store.updatePerson(dpd.id, { role: 'bezorger of dienstverlener' }, { at: NOW });
+    expect(make()).toBeUndefined();
+    expect(householdQuestionApplies({ id: 90, kind: 'household', data: { type: 'vehicle', vehicleId: van.id, fields: ['make', 'model', 'plate'] } } as unknown as Question, store)).toBe(false);
+    expect(['rood', 'wit', 'grijs', 'lichtblauw', 'donkergrijs', 'zwart', 'oranje', 'beige'].map(attributive)).toEqual(['rode', 'witte', 'grijze', 'lichtblauwe', 'donkergrijze', 'zwarte', 'oranje', 'beige']);
   });
 
   it('gives the AI no raw fact that says nothing the register does not', () => {

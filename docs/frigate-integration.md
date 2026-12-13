@@ -10,7 +10,7 @@ Findings from read-only inspection of the production Frigate instance (version s
 | Reusable RTSP credentials? | **No.** Passwords in `go2rtc.streams` of `/api/config` and in `/api/go2rtc/streams` are masked (`*`). Camera inputs reference Frigate's internal restream (`rtsp://127.0.0.1:8554/<name>`), not the cameras. | Live API, checked without printing values |
 | Independent stream URLs | Frigate's go2rtc defines `<camera>` (main, channel 101) and `<camera>_sub` (channel 102) streams. Using Frigate's restream would make live viewing depend on the Frigate host, so De Uitkijk configures its own camera sources. | Live API |
 | Codecs | Main and sub both **H.265 video + AAC audio (16 kHz)**. | `/api/go2rtc/streams` producer media |
-| Detection | Detect role on the substream at 640x360, 5 fps. | `/api/config` |
+| Detection | 1280x720, 5 fps, on the 4K main stream (one input with roles record and detect) since the Frigate tuning of 2026-11-09; before, the substream at 640x360. Face recognition (large model) and LPR are on. Details: homelab `operations/server502-production.md`. | `/api/config` |
 | Alert rules | `review.alerts.labels = [person, car]`, per-camera `required_zones`, `cutoff_time = 40` s. | `/api/config` |
 | MQTT | Disabled. | `/api/config` |
 | WebSocket `/ws` | Works without MQTT; delivered `<camera>/status/detect` and `/status/record` messages in a 25 s sample (no `reviews` messages occurred during the sample). On 2026-11-09 a 90 s sample also delivered `events` (every tracked-object change, with `before`/`after`), `<camera>/<label>/active` and `stats`, as text frames `{"topic", "payload"}`. | Live probe |

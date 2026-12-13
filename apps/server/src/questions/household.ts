@@ -43,7 +43,29 @@ type Register = Pick<HouseholdStore, 'people' | 'vehicles' | 'proposals'>;
 const PLATED = new Set(['auto', 'bestelbus', 'motor', 'scooter']);
 
 const ownerOf = (register: Register, v: Vehicle) => register.people().find((p) => p.id === v.ownerId)?.name ?? '';
-const the = (v: Vehicle, owner: string) => `de ${vehicleLabel(v)}${owner ? ` van ${owner}` : ''}`;
+/** Colour words before a de-word ("de rode bestelbus"); the register stores the plain form ("rood"). */
+const ATTRIBUTIVE: Record<string, string> = { rood: 'rode', geel: 'gele', wit: 'witte', grijs: 'grijze', paars: 'paarse', zilver: 'zilveren', goud: 'gouden' };
+export function attributive(colour: string): string {
+  return colour.replace(/(\p{L}+)$/u, (word) => {
+    const lower = word.toLowerCase();
+    const known = Object.entries(ATTRIBUTIVE).find(([plain]) => lower.endsWith(plain));
+    if (known) return word.slice(0, word.length - known[0].length) + known[1];
+    return /(e|beige|oranje)$/i.test(word) ? word : `${word}e`;
+  });
+}
+
+/**
+ * "de rode Tesla Model 3 van Jasper Mevius", "de rode bestelbus van DPD" (since 0.51.1): the colour as an adjective,
+ * and the kind when make and model are unknown. Before, a van with only a colour became "de rood van DPD".
+ */
+const the = (v: Vehicle, owner: string) => {
+  const what = [v.colour ? attributive(v.colour) : '', v.make, v.model].filter(Boolean).join(' ');
+  const noun = v.make || v.model ? what : [what, v.kind].filter(Boolean).join(' ');
+  return `de ${noun}${v.plate ? `, kenteken ${v.plate}` : ''}${owner ? ` van ${owner}` : ''}`;
+};
+
+/** Couriers and service companies drive whatever van is free: make, model and plate are not asked (since 0.51.1). */
+const courier = (register: Register, v: Vehicle) => register.people().find((p) => p.id === v.ownerId)?.role === 'bezorger of dienstverlener';
 
 /** Which of two entries of one vehicle stays when at most one has a plate: the one with a plate, else the oldest. */
 const mergeOrder = (a: Vehicle, b: Vehicle): [Vehicle, Vehicle] => (!a.plate && b.plate ? [b, a] : [a, b]);
@@ -156,7 +178,7 @@ export function householdQuestions(register: Register, facts: Pick<FactStore, 'l
     });
   }
   for (const v of vehicles) {
-    if (v.kind === 'fiets' || (v.make && v.model) || (v.locked.includes('make') && v.locked.includes('model'))) continue;
+    if (v.kind === 'fiets' || (v.make && v.model) || (v.locked.includes('make') && v.locked.includes('model')) || courier(register, v)) continue;
     const owner = ownerOf(register, v);
     out.push({
       key: `household:vehicle:${v.id}:make`,
@@ -175,7 +197,7 @@ export function householdQuestions(register: Register, facts: Pick<FactStore, 'l
     });
   }
   for (const v of vehicles) {
-    if (!PLATED.has(v.kind) || v.plate || v.locked.includes('plate') || !(v.make && v.model)) continue;
+    if (!PLATED.has(v.kind) || v.plate || v.locked.includes('plate') || !(v.make && v.model) || courier(register, v)) continue;
     const owner = ownerOf(register, v);
     out.push({
       key: `household:vehicle:${v.id}:plate`,
@@ -200,7 +222,7 @@ export function householdQuestionApplies(q: Question, register: Register): boole
   }
   if (d.type === 'gone') return register.vehicles().some((v) => v.id === d.vehicleId && v.sources.every((s) => /^feit \d+$/.test(s)));
   const v = register.vehicles().find((x) => x.id === d.vehicleId);
-  if (!v) return false;
+  if (!v || courier(register, v)) return false;
   return d.fields.includes('make') ? !(v.make && v.model) : !v.plate;
 }
 

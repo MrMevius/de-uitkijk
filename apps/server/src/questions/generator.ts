@@ -38,6 +38,8 @@ export interface GeneratorOptions {
 
 /** Open questions per kind, so the list stays short and answerable. */
 export const OPEN_LIMITS = { person: 3, vehicle: 3, highlight: 2, noise: 2, household: 3 } as const;
+/** A question about a highlight left open this long is withdrawn (since 0.51.1). */
+export const STALE_S = 14 * 86400;
 const NOISE_THRESHOLD = 5;
 /**
  * A suggestion only while the false alarms go on: at least this many in the last days (since 0.44.0). After the
@@ -159,6 +161,10 @@ export class QuestionGenerator {
       if (q.kind === 'person' && h?.aiPersonSeen === 'nee') this.questions.withdraw(q.id, now);
       // The AI judged it noise after the question was asked: it is not on the TV, there is nothing to rate (0.34.1).
       if (q.kind === 'highlight' && h?.aiRealEvent === false) this.questions.withdraw(q.id, now);
+      // Left open for two weeks (since 0.51.1): the administrator answers in rounds and skipped it, while it kept one of
+      // the few open places (on 2026-12-13 "Van wie is deze auto?" had been open since 2026-11-19). Household questions
+      // stay: "Weet ik niet" closes them.
+      if ((q.kind === 'person' || q.kind === 'vehicle' || q.kind === 'highlight') && now - q.createdAt > STALE_S) this.questions.withdraw(q.id, now);
     }
 
     // Unknown people: real events with a person whom Frigate did not recognise and nobody named yet. Best first.

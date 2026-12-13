@@ -185,6 +185,27 @@ describe('AI worker', () => {
     expect(t.store.rotation(0, 15)).toHaveLength(2);
   });
 
+  it('waits an hour after the plan usage limit without counting the attempt (0.51.1)', async () => {
+    let limited = true;
+    const t = setup(async () => {
+      if (limited) throw new Error('codex exited 1: ERROR: You’ve hit your usage limit. Upgrade to Pro or try again later.');
+      return { description: 'Iemand loopt naar de deur', realEvent: true };
+    });
+    expect(await t.worker.runOnce()).toBe(true);
+    // On 2026-11-30 three tries two minutes apart left highlights without a description for good.
+    for (let i = 0; i < 5; i++) {
+      t.advance(120);
+      expect(await t.worker.runOnce()).toBe(false);
+    }
+    expect(t.store.get('a')).toMatchObject({ aiAttempts: 0 });
+    expect(t.worker.status().pausedUntil).toBeGreaterThan(0);
+    limited = false;
+    t.advance(3600);
+    expect(await t.worker.runOnce()).toBe(true);
+    expect(t.store.get('a')).toMatchObject({ aiStatus: 'done', aiDescription: 'Iemand loopt naar de deur' });
+    expect(t.worker.status().pausedUntil).toBeNull();
+  });
+
   it('respects the daily cap', async () => {
     let calls = 0;
     const t = setup(async () => {

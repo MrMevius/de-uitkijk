@@ -43,6 +43,8 @@ export interface AiStatus {
   lastSuccessAt: number | null;
   lastError: string | null;
   pending: number;
+  /** Until when the worker waits after the plan's usage limit (epoch seconds), since 0.51.1. */
+  pausedUntil?: number | null;
   /** Other AI calls today, outside the description cap: facts from answers and household bundling. */
   otherCallsToday?: { feit: number; huishouden: number };
 }
@@ -71,6 +73,11 @@ export const ffmpegToJpeg = (webp: Uint8Array): Promise<Uint8Array> =>
     proc.stdin.end(Buffer.from(webp));
   });
 
+/** Codex's answer when the ChatGPT plan's usage limit is reached ("You've hit your usage limit"). */
+export const USAGE_LIMIT = /usage limit/i;
+/** How long the worker waits after hitting it (since 0.51.1). */
+export const USAGE_PAUSE_S = 3600;
+
 const dayFormat = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'short', timeZone: 'Europe/Amsterdam' });
 const timeFormat = new Intl.DateTimeFormat('nl-NL', {
   weekday: 'short',
@@ -97,6 +104,8 @@ export class AiWorker {
   private callsToday = 0;
   private lastSuccessAt: number | null = null;
   private lastError: string | null = null;
+  /** No calls before this moment (epoch seconds): the ChatGPT plan's usage limit was hit (since 0.51.1). */
+  private pausedUntil = 0;
 
   constructor(store: HighlightStore, describe: Describer, options: AiWorkerOptions) {
     this.store = store;
@@ -147,6 +156,7 @@ export class AiWorker {
       lastError: this.lastError,
       pending: this.store.aiPending(this.opts.now() - RESELECT_S, this.opts.maxAttempts).length,
       otherCallsToday: { feit: logged.feit, huishouden: logged.huishouden },
+      pausedUntil: this.pausedUntil > this.opts.now() ? this.pausedUntil : null,
     };
   }
 
@@ -213,6 +223,7 @@ export class AiWorker {
       this.callsToday = this.opts.callsToday().beschrijving;
     }
     if (this.callsToday >= this.opts.dailyCap) return false;
+    if (now < this.pausedUntil) return false;
     const next = this.store.aiPending(now - RESELECT_S, this.opts.maxAttempts)[0];
     if (!next) return false;
     if (!this.store.thumbnail(next.id)) return false;
@@ -234,7 +245,10 @@ export class AiWorker {
       this.lastError = null;
     } catch (err) {
       this.lastError = (err as Error).message.slice(0, 300);
-      this.store.setAiFailure(next.id, this.opts.maxAttempts, now);
+      // The plan's usage limit (2026-11-30): three tries two minutes apart left four highlights without a description
+      // for good. Now the worker waits an hour and the attempt does not count.
+      if (USAGE_LIMIT.test(this.lastError)) this.pausedUntil = now + USAGE_PAUSE_S;
+      else this.store.setAiFailure(next.id, this.opts.maxAttempts, now);
       this.opts.log(`ai: highlight ${next.id}: ${this.lastError}`);
     }
     return true;

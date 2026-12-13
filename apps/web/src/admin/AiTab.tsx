@@ -12,6 +12,7 @@ interface AiStatus {
   lastSuccessAt?: number | null;
   lastError?: string | null;
   pending?: number;
+  pausedUntil?: number | null;
 }
 
 interface Fact {
@@ -153,6 +154,11 @@ export function AiTab() {
           <Card title="AI-beschrijvingen" icon="ai" level={{ level: 'off', text: 'Uit' }}>
             <p>Uit. Beschrijvingen zijn op regels gebaseerd.</p>
           </Card>
+        )}
+        {ai?.pausedUntil && (
+          <Notice level="warn">
+            De gebruikslimiet van het ChatGPT-abonnement is bereikt. Nieuwe beschrijvingen wachten tot {highlightTime(ai.pausedUntil)}; daarna gaat het vanzelf verder.
+          </Notice>
         )}
         {ai?.lastError && <Notice level="warn">Laatste fout: {ai.lastError}</Notice>}
         {ai?.enabled && (

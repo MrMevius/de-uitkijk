@@ -3,6 +3,13 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.51.1 — 2026-12-13
+
+- Raakt het ChatGPT-abonnement zijn gebruikslimiet, dan wacht de AI een uur en probeert het daarna opnieuw; Beheer → AI laat zien tot wanneer. Op 30 november gaf hij het na drie pogingen in zes minuten op, waardoor vier highlights zonder beschrijving bleven.
+- Een vraag over een highlight die na 14 dagen nog openstaat, verdwijnt vanzelf, zodat er plek komt voor nieuwe vragen. Vragen over het huishouden blijven staan (Weet ik niet sluit ze).
+- Van een bezorger of dienstverlener wordt geen merk, model of kenteken meer gevraagd: die rijden steeds in een ander busje.
+- Vragen noemen een voertuig netjes: "de rode bestelbus van DPD" in plaats van "de rood van DPD".
+
 ## 0.51.0 — 2026-12-13
 
 - Elke camera heeft nu vaste plekken in beeld, zoals de voordeur, de kliko's, de carport, de parkeerplaatsen achterin en de oprit langs het huis. Loopt iemand van de ene plek naar de andere, dan hoort de AI dat met die namen. Daardoor staat er nu bijvoorbeeld "Iemand loopt van de voordeur naar het pad richting de oprit", "Tineke loopt vanaf de carport naar het huis" en "Jasper loopt naar de carport".

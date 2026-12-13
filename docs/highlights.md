@@ -66,5 +66,5 @@ browser ──► /api/highlights/:id/clip.mp4 ──► clip cache (bounded, te
 ## Limits
 
 - Selection is rule-based. Activity that is frequent at a given hour on a camera counts as normal by definition, and a cat or headlights at night can still score high. Use 👎 and delete to keep the archive clean.
-- Frigate recognises faces only occasionally (14 of 758 alerts in the tuning week), so the "known person" factor rarely applies. Since 0.13.0 answers on the questions tab teach Frigate faces, which should raise this over time; the detection stream (640×360) remains the limit.
+- Frigate recognises faces only occasionally (14 of 758 alerts in the tuning week), so the "known person" factor rarely applies. Since 0.13.0 answers on the questions tab teach Frigate faces, which should raise this over time; the detection resolution (640×360, 1280×720 since 2026-11-09) and the distance remain the limit: at Achter het huis 1 a person is on average about 11 % of the frame height (2026-12).
 - Clips come from the 4K main recording (about 3 Mbit/s). Playback needs H.265 support, as for live video.

@@ -218,6 +218,23 @@ describe('question generator', () => {
     expect(t.questions.list('open').some((q) => q.kind === 'highlight')).toBe(false);
   });
 
+  it('withdraws a question about a highlight left open for two weeks, not a household one (0.51.1)', () => {
+    const t = setup();
+    const id = t.add({ score: 2.1, labels: ['car'] });
+    t.generator().runOnce();
+    const asked = t.questions.list('open').find((q) => q.kind === 'highlight')!;
+    expect(asked.highlightId).toBe(id);
+    t.questions.add({ kind: 'household', key: 'household:plate:96NBF1', title: 'Van wie is de auto met kenteken 96-NBF-1?', body: '', data: {} }, NOW);
+    let clock = NOW + 13 * 86400;
+    const g = new QuestionGenerator(t.highlights, t.questions, { cameras, now: () => clock, faces: t.faceStub() });
+    g.runOnce();
+    expect(t.questions.list('open').some((q) => q.id === asked.id)).toBe(true);
+    clock = NOW + 15 * 86400;
+    g.runOnce();
+    expect(t.questions.list('open').some((q) => q.id === asked.id)).toBe(false);
+    expect(t.questions.list('open').some((q) => q.key === 'household:plate:96NBF1')).toBe(true);
+  });
+
   it('warns after a camera has had no picture for an hour and when Codex looks logged out', () => {
     const t = setup();
     let clock = NOW;
