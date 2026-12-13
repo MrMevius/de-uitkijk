@@ -51,8 +51,8 @@ export function parseCameraConfig(input: unknown): Camera[] {
         throw new CameraConfigError(`${where}: street must be a list of [x0, y0, x1, y1] boxes within 0..1`);
       }
     }
-    if (raw.scene !== undefined && (typeof raw.scene !== 'string' || raw.scene.trim() === '' || raw.scene.length > 400)) {
-      throw new CameraConfigError(`${where}: scene must be a non-empty string of at most 400 characters`);
+    if (raw.scene !== undefined && (typeof raw.scene !== 'string' || raw.scene.trim() === '' || raw.scene.length > 600)) {
+      throw new CameraConfigError(`${where}: scene must be a non-empty string of at most 600 characters`);
     }
     return {
       id: raw.id,

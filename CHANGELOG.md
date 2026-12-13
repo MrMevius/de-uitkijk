@@ -3,6 +3,10 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.50.2 — 2026-12-13
+
+- De situatie per camera noemt nu ook wat er normaal staat: de kliko's naast het pad bij de voordeur, de geparkeerde auto's voor de schuur en onder de carport, de verlichte spullen achter de carport. Zo ziet de AI de kliko's minder snel als persoon. Op 12 december schreef hij bij de voordeur nog drie keer op rij "Iemand loopt vanaf de oprit naar de voordeur" terwijl daar niemand was; nu is dat drie keer ruis.
+
 ## 0.50.1 — 2026-12-13
 
 - Beheer → Situatie: het icoon in de kop van de plattegrond staat weer naast de titel.

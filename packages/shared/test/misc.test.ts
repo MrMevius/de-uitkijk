@@ -36,7 +36,7 @@ describe('camera configuration', () => {
     expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), street: [[0.5, 0.5, 0.4, 1]] }] })).toThrow(CameraConfigError);
     expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), street: [[0, 0, 1, 2]] }] })).toThrow(CameraConfigError);
     // How the camera hangs, for the AI (0.49.0): every real camera has one.
-    expect(parseCameraConfig(readConfig('cameras.json')).every((c) => c.scene && c.scene.length <= 400)).toBe(true);
+    expect(parseCameraConfig(readConfig('cameras.json')).every((c) => c.scene && c.scene.length <= 600)).toBe(true);
     expect(() => parseCameraConfig({ cameras: [{ ...cam('a'), scene: ' ' }] })).toThrow(CameraConfigError);
   });
 
