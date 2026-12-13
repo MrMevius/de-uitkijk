@@ -45,6 +45,12 @@ describe('AI answer handling', () => {
     expect(buildPrompt({ cameraName: 'Oprit / Pad', time: 't', objects: ['car'], movement: 'komt aan' })).toContain('Het komt dus aan');
     expect(prompt).not.toContain('Frigate volgde het voertuig');
     expect(buildPrompt({ cameraName: 'Oprit / Pad', time: 't', objects: ['car', 'person'], movement: 'komt aan' })).toContain('Hoort de persoon bij dat voertuig');
+    // How the person walked (0.49.0).
+    expect(buildPrompt({ cameraName: 'Voordeur', time: 't', objects: ['person'], route: 'kwam rechtsonder het beeld in en liep naar boven, van de camera af' })).toContain('Frigate volgde de persoon door het beeld: die kwam rechtsonder');
+    expect(prompt).not.toContain('Frigate volgde de persoon');
+    // How the camera hangs (0.49.0).
+    expect(buildPrompt({ cameraName: 'Voordeur', time: 't', objects: ['person'], scene: 'De camera hangt in de voordeur.' })).toContain('Situatie: De camera hangt in de voordeur.');
+    expect(prompt).not.toContain('Situatie:');
   });
 
   it('tells where Frigate saw the person and asks whether somebody really stands there (0.39.0)', () => {

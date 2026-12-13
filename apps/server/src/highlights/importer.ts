@@ -154,6 +154,40 @@ export function vehicleMovement(events: FrigateEvent[], streetOf: (frigateCamera
   return found.size === 1 ? [...found][0]! : null;
 }
 
+/** Below this path span a person hardly moved: no route (fraction of the frame). */
+const ROUTE_SPAN = 0.15;
+/** A path point this close to the border is where the person came into or went out of view. */
+const EDGE = 0.03;
+const PLACES = [
+  ['linksboven', 'boven in het midden', 'rechtsboven'],
+  ['links in het midden', 'in het midden', 'rechts in het midden'],
+  ['linksonder', 'onder in het midden', 'rechtsonder'],
+];
+
+/**
+ * How the person the still is taken for moved through the picture, in words for the prompt (since 0.49.0): "kwam
+ * rechtsonder het beeld in en liep naar boven in het midden, van de camera af". The AI sees one still; on 2026-12-12
+ * at the front door it wrote "loopt naar de voordeur" for somebody walking away from the camera above that door.
+ * Only image terms: at Achter het huis 1 the bottom edge is the street for cars but the house for people.
+ */
+export function personRoute(events: FrigateEvent[], camera: string): string | null {
+  const person = bestPerson(events, camera);
+  const path = person?.data?.path_data ?? [];
+  if (path.length < 3 || pathSpan(person!) < ROUTE_SPAN) return null;
+  const third = (v: number) => Math.min(2, Math.max(0, Math.floor(v * 3)));
+  const place = ([x, y]: [number, number]) => PLACES[third(y)]![third(x)]!;
+  const edge = ([x, y]: [number, number]) => x <= EDGE || x >= 1 - EDGE || y <= EDGE || y >= 1 - EDGE;
+  const from = path[0]![0];
+  const to = path.at(-1)![0];
+  const dy = to[1] - from[1];
+  const depth = dy > 0.1 ? 'naar de camera toe' : dy < -0.1 ? 'van de camera af' : '';
+  const start = edge(from) ? `kwam ${place(from)} het beeld in` : `begon ${place(from)} in beeld`;
+  // Within one ninth of the picture only the depth says something.
+  if (place(from) === place(to)) return depth ? `${start} en liep ${depth}` : null;
+  const end = edge(to) ? `liep ${place(to)} het beeld uit` : `liep naar ${place(to).replace(/^in het midden$/, 'het midden')}`;
+  return `${start} en ${end}${depth ? `, ${depth}` : ''}`;
+}
+
 /** Cars of the group with their boxes; `still` is false when any of them moved. */
 export function carSpots(events: FrigateEvent[]): { spots: CarSpot[]; still: boolean } {
   const cars = events.filter((e) => e.label === 'car' && e.camera && e.data?.box?.length === 4);

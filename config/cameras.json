@@ -5,26 +5,30 @@
       "name": "Oprit / Pad",
       "frigateCamera": "Vriezenveen_oprit",
       "streams": { "main": "oprit_main", "sub": "oprit_sub" },
+      "scene": "De camera hangt aan de zijgevel van het huis (de muur rechts in beeld) en kijkt over de oprit naar de straat. Van de camera af is naar de straat, naar de camera toe is naar achter het huis. Links van de oprit en aan het eind wonen de buren of ligt de overkant van de straat.",
       "street": [[0.6, 0.4, 0.85, 0.63]]
     },
     {
       "id": "voordeur",
       "name": "Voordeur",
       "frigateCamera": "Vriezenveen_voordeur",
-      "streams": { "main": "voordeur_main", "sub": "voordeur_sub" }
+      "streams": { "main": "voordeur_main", "sub": "voordeur_sub" },
+      "scene": "De camera hangt in de voordeur en kijkt naar buiten, over het pad langs de heg en de kliko’s naar de oprit. Van de camera af is de deur uit, naar buiten; naar de camera toe is naar de voordeur, naar binnen."
     },
     {
       "id": "achter_1",
       "name": "Achter het huis 1",
       "frigateCamera": "Vriezenveen_achter_thuis_1",
       "streams": { "main": "achter_1_main", "sub": "achter_1_sub" },
+      "scene": "De camera hangt aan de achtergevel van het huis en kijkt over het erf achter het huis naar de schuur met carport en de parkeerplaatsen daarachter. Naar de camera toe is naar het huis; rechtsonder komt de oprit langs het huis vanaf de straat. Van de camera af is naar de schuur of de parkeerplaatsen.",
       "street": [[0, 0.9, 1, 1], [0.75, 0.7, 1, 1]]
     },
     {
       "id": "achter_2",
       "name": "Achter het huis 2 / Schuur",
       "frigateCamera": "Vriezenveen_achter_thuis_2",
-      "streams": { "main": "achter_2_main", "sub": "achter_2_sub" }
+      "streams": { "main": "achter_2_main", "sub": "achter_2_sub" },
+      "scene": "De camera hangt aan de hoek van de schuur (de muur rechts in beeld) en kijkt over het erf terug naar het huis. Van de camera af is naar het erf achter het huis en het huis; naar de camera toe is naar de achterkant van de schuur en het land erachter."
     }
   ]
 }

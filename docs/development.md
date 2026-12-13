@@ -81,6 +81,7 @@ Alerts only, without video: leave `GO2RTC_CONFIG_PATH` at `./go2rtc/mock.yaml`. 
 - `id`: stable, `[a-z0-9_]`, never derived from the name.
 - `streams.*`: go2rtc stream names; the only stream reference a browser sees.
 - `street` (optional, since 0.46.0): boxes `[x0, y0, x1, y1]` (fractions of the frame) where vehicles come from or go to the street. A vehicle whose Frigate path starts there arrives, one whose path ends there leaves; the AI is told which ([ai.md](ai.md)). Set for Oprit / Pad (the far end of the path) and Achter het huis 1 (the bottom edge and bottom right), from 14 days of car paths.
+- `scene` (optional, since 0.49.0): one or two Dutch sentences on how the camera hangs and what it looks at, with which way is the house and which the street ("naar de camera toe is naar het huis"). It goes into every description prompt as *Situatie* ([ai.md](ai.md)). Written for all four cameras from the operator's site map of 2026-12-13. At most 400 characters.
 - At most nine cameras. Changing the order changes it for every client.
 
 ## Display profiles

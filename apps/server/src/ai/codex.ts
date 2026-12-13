@@ -51,6 +51,8 @@ export interface SeenVehicle {
 
 export interface AiContext {
   cameraName: string;
+  /** How the camera hangs and what it looks at (camera configuration, since 0.49.0). */
+  scene?: string;
   /** Local time, e.g. "zo 8 nov 23:37". */
   time: string;
   /** Frigate labels, e.g. ["person"]. */
@@ -71,6 +73,8 @@ export interface AiContext {
   detail?: boolean;
   /** Frigate followed the vehicle from or to the street (since 0.46.0). */
   movement?: 'komt aan' | 'vertrekt';
+  /** How Frigate saw the person walk through the picture, e.g. "kwam rechtsonder het beeld in en liep naar boven in het midden, van de camera af" (since 0.49.0). */
+  route?: string;
 }
 
 /**
@@ -150,10 +154,20 @@ export function buildPrompt(context: AiContext): string {
       : 'Je bekijkt één stilstaand beeld van een beveiligingscamera bij een woonhuis.',
     `Camera: ${context.cameraName}. Tijd: ${context.time}. Frigate detecteerde: ${context.objects.join(', ') || 'beweging'}.`,
   ];
+  // Since 0.49.0: the AI did not know where the house is. On 2026-12-12 somebody stepping out of the front door (the
+  // camera hangs in it) became "loopt naar de voordeur"; at the back, walking to the shed became "naar de woning".
+  if (context.scene) lines.push(`Situatie: ${context.scene}`);
   if (context.personPlace) {
     lines.push(
       `Frigate zag de persoon op het beeld ${context.personPlace}. Kijk daar goed.` +
         (context.detail ? ' Het tweede beeld is een uitvergroting van die plek uit hetzelfde moment; gebruik het voor person_seen.' : ''),
+    );
+  }
+  // One still shows no direction; Frigate's path does (since 0.49.0). On 2026-12-12 somebody walking away from the camera
+  // above the front door became "loopt naar de voordeur".
+  if (context.route) {
+    lines.push(
+      `Frigate volgde de persoon door het beeld: die ${context.route}. Leid daaruit samen met de situatie en wat je op het beeld ziet af waar de persoon vandaan komt of heen gaat (bijvoorbeeld "loopt de voordeur uit", "komt over de oprit het erf op", "loopt naar de schuur"). Noem in description geen plek in het beeld en niet de camera, en laat niets weg wat ertoe doet: een bekend voertuig met de eigenaar of wat iemand draagt blijft in de zin.`,
     );
   }
   // Frigate tracks bicycles; without one the AI took a wheelbarrow for a known bicycle (2026-12-10, since 0.47.1).

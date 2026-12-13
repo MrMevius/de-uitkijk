@@ -9,7 +9,7 @@ import { AiLog, loggedCall, type AiPurpose } from './ai/log.ts';
 import { FactStore } from './ai/facts.ts';
 import { knownPlates, looseObjectFact, plateMatches, promptKnowledge, vehicleKnown, type Register } from './ai/knowledge.ts';
 import { recordingStill } from './ai/still.ts';
-import { frigateMovement } from './ai/movement.ts';
+import { frigatePaths } from './ai/movement.ts';
 import { AiWorker, ffmpegToJpeg } from './ai/worker.ts';
 import { FaceLibrary } from './faces/library.ts';
 import { Bundler, type PersonAnswer } from './household/bundle.ts';
@@ -85,7 +85,7 @@ const ai =
         facts: () => promptKnowledge(register(), facts?.list() ?? []),
         register,
         still: highlightStill,
-        ...(frigateHttp && config.frigate ? { movement: frigateMovement(config.frigate.url, frigateHttp, config.cameras) } : {}),
+        ...(frigateHttp && config.frigate ? { paths: frigatePaths(config.frigate.url, frigateHttp, config.cameras) } : {}),
         ...(aiLog ? { callsToday: () => aiLog.callsToday() } : {}),
         // `app` exists by the time the worker logs (it starts after the app is built).
         log: (msg) => app.log.warn(msg),

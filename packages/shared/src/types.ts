@@ -21,6 +21,11 @@ export interface CameraConfig {
    * vehicle whose Frigate path starts there arrives, one whose path ends there leaves (since 0.46.0).
    */
   street?: number[][];
+  /**
+   * How the camera hangs and what it looks at, in one or two Dutch sentences for the description AI ("naar de camera toe
+   * is naar het huis"), since 0.49.0. One still does not show where the house or the street is.
+   */
+  scene?: string;
 }
 
 export type CameraAvailability = 'online' | 'offline' | 'unknown';

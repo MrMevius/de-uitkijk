@@ -9,7 +9,7 @@ import { buildApp } from '../src/app.ts';
 import { AuthStore } from '../src/auth/store.ts';
 import { hashPassword } from '../src/auth/passwords.ts';
 import { ClipCache } from '../src/highlights/clips.ts';
-import { describe as describeGroup, clipStartFor, HighlightImporter, carSpots, vehicleMovement, hourInAmsterdam, onParkingPlace, personBox, personMoment, personSize, platesOf } from '../src/highlights/importer.ts';
+import { describe as describeGroup, clipStartFor, HighlightImporter, carSpots, personRoute, vehicleMovement, hourInAmsterdam, onParkingPlace, personBox, personMoment, personSize, platesOf } from '../src/highlights/importer.ts';
 import { buildBaseline, groupItems, scoreGroup, selectHighlights, type ReviewItem } from '../src/highlights/selection.ts';
 import { searchWords } from '../src/highlights/routes.ts';
 import { HighlightStore, toSummary } from '../src/highlights/store.ts';
@@ -104,6 +104,26 @@ describe('selection', () => {
     // A car driving off its place moved: not still.
     const driving = { ...still([0.8, 0.12, 0.19, 0.47]), data: { box: [0.8, 0.12, 0.19, 0.47], path_data: [[[0.85, 0.5], 1], [[0.3, 0.6], 5]] as [[number, number], number][] } };
     expect(carSpots([driving]).still).toBe(false);
+  });
+
+  it('words how the person seen best walked through the picture (0.49.0)', () => {
+    const person = (score: number, ...points: [number, number][]) => ({
+      id: `p${score}`,
+      label: 'person',
+      camera: 'cam',
+      data: { top_score: score, path_data: points.map((p, i) => [p, i]) as [[number, number], number][] },
+    });
+    // 2026-12-13 16:11 on the path: from the bottom edge away to the far end.
+    expect(personRoute([person(0.8, [0.54, 1], [0.6, 0.8], [0.78, 0.53])], 'cam')).toBe('kwam onder in het midden het beeld in en liep naar rechts in het midden, van de camera af');
+    // 2026-12-12 08:13 at the front door: away from the camera above the door.
+    expect(personRoute([person(0.8, [0.68, 0.98], [0.69, 0.6], [0.69, 0.35])], 'cam')).toBe('kwam rechtsonder het beeld in en liep naar rechts in het midden, van de camera af');
+    expect(personRoute([person(0.8, [0.5, 0.5], [0.7, 0.8], [0.99, 0.9])], 'cam')).toBe('begon in het midden in beeld en liep rechtsonder het beeld uit, naar de camera toe');
+    expect(personRoute([person(0.8, [0.5, 0.99], [0.5, 0.8], [0.5, 0.5])], 'cam')).toBe('kwam onder in het midden het beeld in en liep naar het midden, van de camera af');
+    // Within one ninth only the depth; the person seen best counts; standing still or too few points say nothing.
+    expect(personRoute([person(0.8, [0.64, 0.78], [0.6, 0.9], [0.58, 0.95])], 'cam')).toBe('begon onder in het midden in beeld en liep naar de camera toe');
+    expect(personRoute([person(0.6, [0.1, 0.1], [0.5, 0.5], [0.9, 0.9]), person(0.9, [0.51, 0.16], [0.52, 0.16], [0.51, 0.17])], 'cam')).toBeNull();
+    expect(personRoute([person(0.8, [0.1, 0.5], [0.9, 0.5])], 'cam')).toBeNull();
+    expect(personRoute([person(0.8, [0.1, 0.5], [0.5, 0.5], [0.9, 0.5])], 'other')).toBeNull();
   });
 
   it('tells arriving from leaving vehicles by their Frigate path at the street side (0.46.0)', () => {

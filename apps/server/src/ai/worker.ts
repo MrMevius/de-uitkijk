@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import type { Camera } from '@uitkijk/shared';
-import { RESELECT_S, type Movement } from '../highlights/importer.ts';
+import { RESELECT_S } from '../highlights/importer.ts';
 import type { HighlightStore, StoredCandidate } from '../highlights/store.ts';
 import { realPlates } from '../questions/vehicles.ts';
 import { detailRegion, personPlace, type AiVerdict, type Describer } from './codex.ts';
 import { checkVerdict, knownPlates, plateCertainties, plateMatches, type Register } from './knowledge.ts';
+import type { Paths } from './movement.ts';
 
 export interface AiWorkerOptions {
   cameras: Camera[];
@@ -23,8 +24,8 @@ export interface AiWorkerOptions {
   register?: () => Register;
   /** A better still for the AI (full-resolution recording frame); falls back to the stored thumbnail. */
   still?: (c: StoredCandidate) => Promise<Uint8Array | undefined>;
-  /** Whether the vehicle arrives or leaves, from Frigate's paths (since 0.46.0). */
-  movement?: (c: StoredCandidate) => Promise<Movement | null>;
+  /** Whether the vehicle arrives or leaves (since 0.46.0) and how the person walked (since 0.49.0), from Frigate's paths. */
+  paths?: (c: StoredCandidate) => Promise<Paths>;
   /** Converts the stored WebP thumbnail to JPEG; override in tests. */
   toJpeg?: (webp: Uint8Array) => Promise<Uint8Array>;
   /** Crops the enlarged detail around a small person; override in tests (since 0.39.2). */
@@ -89,6 +90,7 @@ export class AiWorker {
   private readonly describe: Describer;
   private readonly opts: Required<Omit<AiWorkerOptions, 'cameras'>>;
   private readonly names: Map<string, string>;
+  private readonly scenes: Map<string, string>;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running = false;
   private day = '';
@@ -100,6 +102,7 @@ export class AiWorker {
     this.store = store;
     this.describe = describe;
     this.names = new Map(options.cameras.map((c) => [c.id, c.name]));
+    this.scenes = new Map(options.cameras.flatMap((c) => (c.scene ? [[c.id, c.scene] as const] : [])));
     this.opts = {
       intervalMs: 120_000,
       dailyCap: 60,
@@ -110,7 +113,7 @@ export class AiWorker {
       facts: () => [],
       register: () => ({ people: [], vehicles: [] }),
       still: async () => undefined,
-      movement: async () => null,
+      paths: async () => ({ movement: null, route: null }),
       toJpeg: ffmpegToJpeg,
       crop: ffmpegCrop,
       callsToday: () => ({ beschrijving: 0, feit: 0, huishouden: 0 }),
@@ -166,11 +169,12 @@ export class AiWorker {
     // A small person: an enlargement of where Frigate saw them, so the AI can tell a person from things (2026-11-17).
     const region = c.personBox && objects.includes('person') ? detailRegion(c.personBox) : null;
     const detail = region ? await this.opts.crop(image, region).catch(() => undefined) : undefined;
-    const movement = await this.opts.movement(c).catch(() => null);
+    const { movement, route } = await this.opts.paths(c).catch(() => ({ movement: null, route: null }));
     const answer = await this.describe(
       image,
       {
         cameraName: this.names.get(c.camera) ?? c.camera,
+        ...(this.scenes.has(c.camera) ? { scene: this.scenes.get(c.camera)! } : {}),
         time: timeFormat.format(c.startTime * 1000),
         objects,
         recognized: c.subLabels,
@@ -180,6 +184,7 @@ export class AiWorker {
         ...(matches.length ? { certain: plateCertainties(matches, register) } : {}),
         ...(c.personBox && objects.includes('person') ? { personPlace: personPlace(c.personBox) } : {}),
         ...(movement ? { movement } : {}),
+        ...(route && objects.includes('person') ? { route } : {}),
       },
       detail?.length ? detail : undefined,
     );

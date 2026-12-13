@@ -3,6 +3,12 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.49.0 — 2026-12-13
+
+- De AI weet nu per camera hoe die hangt en waar hij naar kijkt: de voordeurcamera hangt in de deur en kijkt naar buiten, achter het huis kijkt de camera vanaf het huis naar de schuur, enzovoort. Tot nu toe zag de AI één los beeld en wist hij niet waar het huis of de straat was.
+- De AI krijgt ook mee hoe Frigate een persoon door het beeld zag lopen. Daardoor klopt de richting vaker: "Een persoon loopt naar buiten, weg van de voordeur" in plaats van "loopt naar de voordeur" voor iemand die de deur uit stapt, en "Tineke loopt over het erf naar de schuur" in plaats van "naar de woning".
+- Gemeten op 14 recente highlights met een persoon: bij ongeveer tien klopte de richting beter, de rest bleef gelijk; bij auto's veranderde er niets.
+
 ## 0.48.2 — 2026-12-13
 
 - Ziet de AI zelf niemand waar Frigate alleen een persoon meldde, en is er geen gezicht herkend, dan telt de highlight als ruis en verdwijnt hij uit de rotatie. Tot nu toe gebeurde dat alleen als de server "niemand" in de zin las; zei de AI het zelf, dan bleef het een echte gebeurtenis. Op 7 en 12 december kwam zo vijf keer "Niemand is zichtbaar bij de rolcontainers" (voordeur) in beeld.

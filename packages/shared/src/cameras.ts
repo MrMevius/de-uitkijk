@@ -51,12 +51,16 @@ export function parseCameraConfig(input: unknown): Camera[] {
         throw new CameraConfigError(`${where}: street must be a list of [x0, y0, x1, y1] boxes within 0..1`);
       }
     }
+    if (raw.scene !== undefined && (typeof raw.scene !== 'string' || raw.scene.trim() === '' || raw.scene.length > 400)) {
+      throw new CameraConfigError(`${where}: scene must be a non-empty string of at most 400 characters`);
+    }
     return {
       id: raw.id,
       name: raw.name.trim(),
       ...(raw.frigateCamera ? { frigateCamera: raw.frigateCamera } : {}),
       streams: { main: raw.streams!.main, sub: raw.streams!.sub },
       ...(raw.street ? { street: raw.street } : {}),
+      ...(raw.scene ? { scene: raw.scene.trim() } : {}),
       order,
       availability: 'unknown',
     };
