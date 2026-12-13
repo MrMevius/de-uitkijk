@@ -1597,7 +1597,7 @@ body,
     grid-template-columns: 1fr;
   }
 }
-.ui-site__plan svg {
+.ui-site__plan .ui-card__body > svg {
   display: block;
   width: 100%;
   max-height: 75vh;
