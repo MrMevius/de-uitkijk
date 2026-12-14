@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api.ts';
 import { ArchiveView } from '../Archive.tsx';
 import { AccountTab } from './AccountTab.tsx';
@@ -22,6 +22,7 @@ export interface Me {
 interface TabContext {
   me: Me;
   setQuestionCount: (n: number) => void;
+  setProposalCount: (n: number) => void;
 }
 
 interface Tab {
@@ -39,7 +40,7 @@ const TABS: Tab[] = [
   { id: 'vragen', label: 'Vragen', icon: 'questions', adminOnly: true, render: ({ setQuestionCount }) => <QuestionsTab onCountChange={setQuestionCount} /> },
   { id: 'gebruikers', label: 'Gebruikers', icon: 'users', adminOnly: true, render: ({ me }) => <UsersTab me={me} /> },
   { id: 'highlights', label: 'Highlights', icon: 'highlights', adminOnly: false, render: () => <ArchiveView embedded /> },
-  { id: 'huishouden', label: 'Huishouden', icon: 'home', adminOnly: true, render: () => <HouseholdTab /> },
+  { id: 'huishouden', label: 'Huishouden', icon: 'home', adminOnly: true, render: ({ setProposalCount }) => <HouseholdTab onCountChange={setProposalCount} /> },
   { id: 'situatie', label: 'Situatie', icon: 'map', adminOnly: true, render: () => <SiteTab /> },
   { id: 'ai', label: 'AI', icon: 'ai', adminOnly: true, render: () => <AiTab /> },
   { id: 'ai-log', label: 'AI-log', icon: 'ai', adminOnly: true, render: () => <AiCallsTab /> },
@@ -60,6 +61,8 @@ export function AdminPage() {
   const tabs = me ? TABS.filter((t) => !t.adminOnly || me.role === 'admin') : [];
   const [active, setActive] = useState<string>('');
   const [questionCount, setQuestionCount] = useState(0);
+  const [proposalCount, setProposalCount] = useState(0);
+  const nav = useRef<HTMLElement>(null);
 
   useEffect(() => {
     api<Me>('GET', '/api/auth/me').then(setMe, (err) => {
@@ -70,7 +73,10 @@ export function AdminPage() {
 
   useEffect(() => {
     if (me?.role !== 'admin') return;
-    const load = () => api<{ open: number }>('GET', '/api/admin/questions/count').then((c) => setQuestionCount(c.open), () => {});
+    const load = () => {
+      api<{ open: number }>('GET', '/api/admin/questions/count').then((c) => setQuestionCount(c.open), () => {});
+      api<{ proposals: number }>('GET', '/api/admin/household/count').then((c) => setProposalCount(c.proposals), () => {});
+    };
     void load();
     const timer = setInterval(load, 60_000);
     return () => clearInterval(timer);
@@ -87,6 +93,16 @@ export function AdminPage() {
 
   const current = tabs.find((t) => t.id === active);
 
+  // On a phone the tab bar scrolls sideways and shows a few icons only: keep the active tab in view (since 0.52.0).
+  useEffect(() => {
+    const bar = nav.current;
+    const tab = bar?.querySelector<HTMLElement>('.admin__tab--active');
+    if (!bar || !tab || bar.scrollWidth <= bar.clientWidth) return;
+    bar.scrollTo({ left: tab.offsetLeft - bar.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+  }, [active, me]);
+
+  const badge = (id: string) => (id === 'vragen' ? questionCount : id === 'huishouden' ? proposalCount : 0);
+
   return (
     <div className="admin">
       <aside className="admin__sidebar">
@@ -100,7 +116,7 @@ export function AdminPage() {
           </span>
         </div>
         {me && (
-          <nav className="admin__tabs" role="tablist" aria-orientation="vertical">
+          <nav ref={nav} className="admin__tabs" role="tablist" aria-orientation="vertical">
             {tabs.filter((t) => !t.foot).map((t) => (
               <a
                 key={t.id}
@@ -111,7 +127,11 @@ export function AdminPage() {
               >
                 <Icon name={t.icon} />
                 <span className="admin__tablabel">{t.label}</span>
-                {t.id === 'vragen' && questionCount > 0 && <span className="admin__badge">{questionCount}</span>}
+                {badge(t.id) > 0 && (
+                  <span className={t.id === 'huishouden' ? 'admin__badge admin__badge--info' : 'admin__badge'} title={t.id === 'huishouden' ? 'Voorstellen om te controleren' : 'Open vragen'}>
+                    {badge(t.id)}
+                  </span>
+                )}
               </a>
             ))}
           </nav>
@@ -142,7 +162,7 @@ export function AdminPage() {
       </aside>
       <main className="admin__body" role="tabpanel">
         {error && <p className="ui-notice ui-notice--bad">{error}</p>}
-        {me && current?.render({ me, setQuestionCount })}
+        {me && current?.render({ me, setQuestionCount, setProposalCount })}
       </main>
     </div>
   );

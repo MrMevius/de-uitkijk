@@ -84,7 +84,14 @@ export function buildApp({ hub, mock, auth, highlights, questions, household, ai
         alerts: state.health.alerts,
         streaming: state.health.streaming,
         cameraNames: Object.fromEntries(state.cameras.map((c) => [c.id, c.name])),
-        users: { total: users.length, admins: users.filter((u) => u.role === 'admin').length, inactive: users.filter((u) => !u.active).length },
+        users: {
+          total: users.length,
+          admins: users.filter((u) => u.role === 'admin').length,
+          inactive: users.filter((u) => !u.active).length,
+          // Invitations nobody used yet, for the attention list (since 0.52.0). createdAt is in milliseconds.
+          pending: users.filter((u) => !u.active).map((u) => ({ username: u.username, invitedAt: Math.round(u.createdAt / 1000), linkValid: auth.store.hasValidLink(u.id) })),
+        },
+        ...(household ? { household: { proposals: household.store.proposals('pending').length } } : {}),
         ...detail(),
       };
     });

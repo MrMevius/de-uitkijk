@@ -12,6 +12,7 @@ import {
   tokens,
   VEHICLE_KINDS,
   vehicleLabel,
+  vehicleName,
   type HouseholdStore,
   type Person,
   type PersonRole,
@@ -325,7 +326,9 @@ export function vehicleProposals(
     merges.forEach((id) => used.add(id));
     if (target) used.add(target.id);
     const sources = cited.map((id) => `feit ${id}`);
-    const label = vehicleLabel({ kind: (data.kind ?? target?.kind ?? 'auto') as VehicleKind, make: data.make ?? target?.make ?? '', model: data.model ?? target?.model ?? '', colour: data.colour ?? target?.colour ?? '', plate: data.plate ?? target?.plate ?? '' });
+    const fields = { kind: (data.kind ?? target?.kind ?? 'auto') as VehicleKind, make: data.make ?? target?.make ?? '', model: data.model ?? target?.model ?? '', colour: data.colour ?? target?.colour ?? '', plate: data.plate ?? target?.plate ?? '' };
+    // "witte fiets van Noëlle", not "wit van Noëlle" (since 0.52.0).
+    const label = `${vehicleName(fields)}${fields.plate ? `, kenteken ${fields.plate}` : ''}`;
     const owner = data.owner ?? ownerName(target?.ownerId ?? null);
     const summary = target
       ? `${vehicleLabel(target)} bijwerken${Object.keys(data).length ? `: ${describeChanges(data)}` : ''}${merges.length ? `; samenvoegen met ${merges.map((id) => vehicleLabel(vehicleById.get(id)!)).join(', ')}` : ''}`

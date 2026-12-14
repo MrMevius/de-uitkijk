@@ -1,10 +1,12 @@
 import type { FactStore } from '../ai/facts.ts';
 import type { DoubtOption } from '../household/bundle.ts';
-import { cleanText, findPerson, PERSON_ROLES, plateKey, vehicleLabel, type HouseholdStore, type PersonRole, type Vehicle } from '../household/store.ts';
+import { attributive, cleanText, findPerson, PERSON_ROLES, plateKey, vehicleLabel, vehicleName, type HouseholdStore, type PersonRole, type Vehicle } from '../household/store.ts';
 import { stable } from '../ai/knowledge.ts';
 import type { StoredCandidate } from '../highlights/store.ts';
 import { makeModel, platesClose, platesIn, realPlates, vehicleParts } from './vehicles.ts';
 import type { Question, QuestionStore } from './store.ts';
+
+export { attributive };
 
 /**
  * Questions from the household register (since 0.29.0), to make the facts as complete and correct as possible:
@@ -43,26 +45,12 @@ type Register = Pick<HouseholdStore, 'people' | 'vehicles' | 'proposals'>;
 const PLATED = new Set(['auto', 'bestelbus', 'motor', 'scooter']);
 
 const ownerOf = (register: Register, v: Vehicle) => register.people().find((p) => p.id === v.ownerId)?.name ?? '';
-/** Colour words before a de-word ("de rode bestelbus"); the register stores the plain form ("rood"). */
-const ATTRIBUTIVE: Record<string, string> = { rood: 'rode', geel: 'gele', wit: 'witte', grijs: 'grijze', paars: 'paarse', zilver: 'zilveren', goud: 'gouden' };
-export function attributive(colour: string): string {
-  return colour.replace(/(\p{L}+)$/u, (word) => {
-    const lower = word.toLowerCase();
-    const known = Object.entries(ATTRIBUTIVE).find(([plain]) => lower.endsWith(plain));
-    if (known) return word.slice(0, word.length - known[0].length) + known[1];
-    return /(e|beige|oranje)$/i.test(word) ? word : `${word}e`;
-  });
-}
 
 /**
  * "de rode Tesla Model 3 van Jasper Mevius", "de rode bestelbus van DPD" (since 0.51.1): the colour as an adjective,
  * and the kind when make and model are unknown. Before, a van with only a colour became "de rood van DPD".
  */
-const the = (v: Vehicle, owner: string) => {
-  const what = [v.colour ? attributive(v.colour) : '', v.make, v.model].filter(Boolean).join(' ');
-  const noun = v.make || v.model ? what : [what, v.kind].filter(Boolean).join(' ');
-  return `de ${noun}${v.plate ? `, kenteken ${v.plate}` : ''}${owner ? ` van ${owner}` : ''}`;
-};
+const the = (v: Vehicle, owner: string) => `de ${vehicleName(v)}${v.plate ? `, kenteken ${v.plate}` : ''}${owner ? ` van ${owner}` : ''}`;
 
 /** Couriers and service companies drive whatever van is free: make, model and plate are not asked (since 0.51.1). */
 const courier = (register: Register, v: Vehicle) => register.people().find((p) => p.id === v.ownerId)?.role === 'bezorger of dienstverlener';

@@ -250,5 +250,7 @@ describe('own password and admin status', () => {
     expect((await app.inject({ url: '/api/admin/status', headers: { cookie: viewer } })).statusCode).toBe(403);
     const res = await app.inject({ url: '/api/admin/status', headers: { cookie: admin } });
     expect(res.json()).toMatchObject({ version: '1.2.3', users: { total: 3, admins: 1, inactive: 1 }, cameras: [{ id: 'oprit' }], cameraNames: { oprit: 'Oprit / Pad' } });
+    // The unused invitation for the attention list: no link was made for it, so none is valid.
+    expect(res.json().users.pending).toEqual([{ username: 'nieuw', invitedAt: expect.any(Number), linkValid: false }]);
   });
 });

@@ -130,6 +130,8 @@ export const VEHICLE_ANNOTATION = /^(auto|fiets|scooter|motor) van |^onbekende (
 
 /** One visit: other highlights this close in time may show the same person (since 0.27.0). */
 export const VISIT_S = 15 * 60;
+/** How far back "who came by lately" looks for the order of the name buttons. */
+const RECENT_NAMES_S = 60 * 86400;
 
 /**
  * Other highlights of the same visit that an answer about a person can also apply to: within a quarter of an hour,
@@ -244,7 +246,18 @@ export function registerQuestions(app: FastifyInstance, options: QuestionRouteOp
         named.push(name);
       }
     }
-    return [...library, ...named.sort((a, b) => a.localeCompare(b, 'nl'))];
+    const all = [...library, ...named.sort((a, b) => a.localeCompare(b, 'nl'))];
+    // Who came by lately first (since 0.52.0): recognised faces and answers of the last 60 days. The form shows the
+    // first few names; a company or a neighbour from last month no longer sits between the family.
+    const since = now() - RECENT_NAMES_S;
+    const count = new Map<string, number>();
+    const bump = (raw: string | null | undefined) => {
+      const name = raw && all.find((n) => n.toLowerCase() === raw.toLowerCase());
+      if (name) count.set(name, (count.get(name) ?? 0) + 1);
+    };
+    for (const q of questions.list('answered', 10_000)) if ((q.answeredAt ?? 0) >= since) bump(answeredName(q));
+    for (const h of highlights.candidatesSince(since)) if (!h.deleted) h.subLabels.forEach(bump);
+    return all.map((n, i) => ({ n, i, c: count.get(n) ?? 0 })).sort((a, b) => b.c - a.c || a.i - b.i).map((x) => x.n);
   };
   // One spelling per person across faces, vehicles and highlights ("Jasper" → "Jasper Mevius"), so the AI can tell who is who.
   const person = (typed: string) => (typed ? (household && findPerson(household.people(), typed)?.name) || matchFaceName(typed, knownNames()) : typed);

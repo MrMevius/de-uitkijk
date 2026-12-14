@@ -132,6 +132,9 @@ export function registerHousehold(app: FastifyInstance, { store, bundler, facts,
     return { runId: id };
   });
 
+  // The badge on the Huishouden tab (since 0.52.0).
+  app.get('/api/admin/household/count', async () => ({ proposals: store.proposals('pending').length }));
+
   app.post<{ Params: { id: string } }>('/api/admin/household/proposals/:id/accept', async (request, reply) => {
     const ok = acceptProposal(store, Number(request.params.id), by(request), now());
     if (!ok) return reply.code(409).send({ error: 'Dit voorstel past niet meer bij het register of is al afgehandeld' });

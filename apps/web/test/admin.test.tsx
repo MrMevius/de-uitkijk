@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminPage } from '../src/admin/AdminPage.tsx';
 import { FacesTab } from '../src/admin/FacesTab.tsx';
 import { ArchiveView } from '../src/Archive.tsx';
+import { highlightTime } from '../src/highlights.tsx';
 import { fireEvent } from '@testing-library/react';
 
 afterEach(() => {
@@ -27,16 +28,20 @@ function stubApi(role: 'admin' | 'viewer') {
           cameras: [{ id: 'oprit', video: 'failed', checkedAt: Date.now() / 1000 - 60 }],
           highlights: { enabled: true, lastOkAt: Date.now() / 1000 - 30, lastError: null },
           ai: { enabled: true, model: 'gpt-6-luna', callsToday: 3, dailyCap: 60, pending: 0, lastSuccessAt: null, lastError: null },
-          users: { total: 2, admins: 1, inactive: 0 },
+          users: { total: 2, admins: 1, inactive: 1, pending: [{ username: 'jappie', invitedAt: Date.UTC(2026, 10, 13) / 1000, linkValid: false }] },
+          household: { proposals: 3 },
           backup: { lastAt: Date.now() / 1000 - 3600, lastFile: 'uitkijk-2026-11-12.db.gz', lastBytes: 5_200_000, count: 3, lastError: null },
         });
       if (url === '/api/admin/displays')
         return json([
           { id: 'a1', profile: 'shop', username: 'winkel', version: '0.8.0', device: 'Windows · Chrome', firstSeen: 0, lastSeen: Date.now() / 1000 - 30, camerasLive: 4, camerasTotal: 4 },
           { id: 'b2', profile: 'bedroom', username: 'slaapkamer', version: '0.9.0', device: 'Linux · Chrome', firstSeen: 0, lastSeen: Date.now() / 1000 - 7200, camerasLive: 4, camerasTotal: 4 },
+          { id: 'c3', profile: 'default', username: 'mark', version: '0.3.0', device: 'iOS · Safari', firstSeen: 0, lastSeen: Date.now() / 1000 - 20 * 86400, camerasLive: 4, camerasTotal: 4 },
         ]);
       if (url === '/api/admin/highlights/stats') return json({ last24h: 7, last7d: 40, rotation: 7 });
       if (url === '/api/admin/questions/count') return json({ open: 2 });
+      if (url === '/api/admin/household/count') return json({ proposals: 3 });
+      if (url === '/api/admin/faces') return json({ available: true, names: ['Tineke Mevius', 'Johan Mevius', 'Jasper Mevius', 'Mark Mevius', 'Roel Snippe', 'Noëlle Snippe', 'Gideon Snippe', 'Bert Hemmer', 'Karel', 'Vera', 'DPD'] });
       if (url === '/api/admin/questions')
         return json([
           {
@@ -63,7 +68,7 @@ function stubApi(role: 'admin' | 'viewer') {
             id: 4, kind: 'household', title: 'Zijn dit dezelfde bestelbus van Roel Snippe?', body: 'Het register heeft twee.', status: 'open', answer: null, answeredBy: null, createdAt: Date.now() / 1000, answeredAt: null, highlight: null,
             data: { type: 'same', vehicleIds: [8, 12], labels: ['wit Hyundai H-1, kenteken V-636-LN', 'wit Hyundai H-1, kenteken V-363-LN'], plates: ['V-636-LN', 'V-363-LN'] },
           },
-          { id: 2, kind: 'vehicle', title: 'Van wie is deze auto?', body: 'De AI ziet: zwarte Volkswagen up!.', data: { vehicle: 'zwarte Volkswagen up!' }, status: 'open', answer: null, answeredBy: null, createdAt: Date.now() / 1000, answeredAt: null, highlight: { id: 'h2', hasThumbnail: true } },
+          { id: 2, kind: 'vehicle', title: 'Van wie is deze auto?', body: 'De AI ziet: zwarte Volkswagen up!.', data: { vehicle: 'zwarte Volkswagen up!' }, status: 'open', answer: null, answeredBy: null, createdAt: Date.now() / 1000, answeredAt: null, highlight: { id: 'h2', hasThumbnail: true, startTime: EVENT_AT } },
         ]);
       if (url === '/api/admin/household')
         return json({
@@ -73,7 +78,7 @@ function stubApi(role: 'admin' | 'viewer') {
           people: [{ id: 1, name: 'Noëlle Snippe', role: 'buren', relation: 'vriendin van Jasper', aliases: [], sources: ['vraag 29'], locked: [], face: null, sightings: 4, lastSeen: Date.now() / 1000 - 3600 }],
           vehicles: [{ id: 1, kind: 'auto', make: 'Volkswagen', model: 'up!', colour: 'donker', plate: '', features: '', ownerId: 1, place: '', sources: ['feit 7', 'feit 10'], label: 'donker Volkswagen up!', owner: 'Noëlle Snippe', sightings: 0, lastSeen: null }],
           proposals: [
-            { id: 5, kind: 'vehicle', summary: 'Nieuw voertuig: rood Tesla Model 3 van Jasper Mevius', reason: 'Twee feiten over dezelfde auto.', sources: ['feit 4', 'feit 5'] },
+            { id: 5, kind: 'vehicle', summary: 'Nieuw voertuig: rood Tesla Model 3 van Jasper Mevius', reason: 'Twee feiten over dezelfde auto.', sources: ['feit 7', 'vraag 5'] },
             { id: 6, kind: 'question', summary: 'Is de witte Ford van Gideon een Fiesta of een Focus?', reason: '', sources: ['feit 8', 'feit 9'] },
           ],
           history: [],
@@ -112,11 +117,14 @@ function stubApi(role: 'admin' | 'viewer') {
   );
 }
 
+/** When the highlight of the vehicle question happened, days before the question was asked. */
+const EVENT_AT = Date.UTC(2026, 11, 6, 23, 50) / 1000;
+
 describe('admin page', () => {
   it('shows all tabs to administrators, starting with the overview', async () => {
     stubApi('admin');
     render(<AdminPage />);
-    await waitFor(() => expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overzicht', 'Vragen2', 'Gebruikers', 'Highlights', 'Huishouden', 'Situatie', 'AI', 'AI-log', 'Gezichten', 'Mijn account']));
+    await waitFor(() => expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overzicht', 'Vragen2', 'Gebruikers', 'Highlights', 'Huishouden3', 'Situatie', 'AI', 'AI-log', 'Gezichten', 'Mijn account']));
     expect(await screen.findByText(/versie 0\.9\.0/)).toBeTruthy();
     // The change log sits at the bottom of the sidebar, right above the dashboard link.
     const foot = screen.getByText('Naar dashboard').closest('.admin__sidefoot')!;
@@ -129,6 +137,15 @@ describe('admin page', () => {
     expect(await screen.findByText('Winkel-tv · Windows · Chrome')).toBeTruthy();
     expect(screen.getByText(/oude versie/)).toBeTruthy();
     expect(screen.getByText(/laatst gezien 2 uur geleden/)).toBeTruthy();
+    // A screen off for more than a week folds away (0.52.0).
+    expect(screen.queryByText('Standaardscherm · iOS · Safari')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tonen' }));
+    expect(screen.getByText('Standaardscherm · iOS · Safari')).toBeTruthy();
+    // What waits for an administrator, each with a way there (0.52.0).
+    expect(await screen.findByText('2 vragen wachten op een antwoord.')).toBeTruthy();
+    expect(screen.getByText('3 voorstellen voor het register wachten op controle.')).toBeTruthy();
+    expect(screen.getByText('jappie is op 13 november uitgenodigd maar heeft nog geen wachtwoord gekozen; de link is verlopen.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Nieuwe link' }).getAttribute('href')).toBe('#gebruikers');
   });
 
   it('shows where the cameras hang, with the sentence the AI gets (0.50.0)', async () => {
@@ -188,6 +205,13 @@ describe('admin page', () => {
     expect(screen.getByRole('button', { name: 'Bezorger / dienst' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Voorbijganger' })).toBeTruthy();
     expect((screen.getByDisplayValue('zwarte Volkswagen up!') as HTMLInputElement).value).toBe('zwarte Volkswagen up!');
+    // The card shows when it happened, not when the question was made (0.52.0).
+    expect(screen.getByText(highlightTime(EVENT_AT)).getAttribute('title')).toMatch(/^Vraag gesteld /);
+    // The first eight names, who came by lately first; the rest behind "meer" (0.52.0).
+    const owner = screen.getByText('Van wie is deze auto?').closest('section')!;
+    expect(within(owner as HTMLElement).queryAllByRole('button', { name: 'DPD' })).toHaveLength(0);
+    fireEvent.click(within(owner as HTMLElement).getAllByRole('button', { name: '+3 meer' })[0]!);
+    expect(within(owner as HTMLElement).getAllByRole('button', { name: 'DPD' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Opslaan als feit voor de AI' })).toBeTruthy();
   });
 
@@ -244,7 +268,7 @@ describe('admin page', () => {
     render(<AdminPage />);
     expect(await screen.findByText('Om 23:25 bij Voordeur: Johan Mevius (bewoner), jouw antwoord.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Bewoner' }).className).not.toContain('ui-btn--primary');
-    fireEvent.click(screen.getByRole('button', { name: 'Johan' }));
+    fireEvent.click(within(document.querySelector('.ui-suggest') as HTMLElement).getByRole('button', { name: 'Johan' }));
     expect((screen.getByPlaceholderText('bijv. Oma of PostNL') as HTMLInputElement).value).toBe('Johan Mevius');
     expect(screen.getByRole('button', { name: 'Bewoner' }).className).toContain('ui-btn--primary');
     // Nothing is answered until the administrator confirms.
@@ -307,6 +331,8 @@ describe('face library tab', () => {
     render(<AdminPage />);
     expect(await screen.findByText(/Nieuw voertuig: rood Tesla Model 3/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Accepteren/ })).toBeTruthy();
+    // The source as the fact itself, not just its number (0.52.0).
+    expect(screen.getByText('Bron: “Zwarte compacte hatchback is van Noëlle Snippe” (feit 7); vraag 5')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gezien' })).toBeTruthy();
     expect(screen.getByText('vriendin van Jasper')).toBeTruthy();
     expect(screen.getByText('van Noëlle Snippe')).toBeTruthy();

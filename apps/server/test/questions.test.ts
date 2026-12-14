@@ -510,6 +510,19 @@ describe('answering questions', () => {
     // A typed first name becomes the full name, as with Frigate's library.
     expect((await t.answer(vehicle.id, { owner: 'roel', vehicle: 'witte Hyundai bestelbus' })).json()).toMatchObject({ answer: 'Witte Hyundai bestelbus is van Roel Snippe' });
     expect(answeredName({ kind: 'vehicle', answer: 'Witte Hyundai bestelbus is van Bert Hemmer' })).toBe('Bert Hemmer');
+  });
+
+  it('puts who came by lately first among the name buttons (0.52.0)', async () => {
+    const people = ['Arjan Jurjens', 'Bert Hemmer', 'Tineke Mevius'].map((name, id) => ({ id, name, role: 'bewoner', relation: '', aliases: [], sources: [], locked: [], createdAt: 0, updatedAt: 0 }) as unknown as Person);
+    const t = await api(undefined, { people: () => people });
+    t.add({ startTime: NOW - 3600, subLabels: ['Tineke Mevius'] });
+    t.add({ startTime: NOW - 1800, subLabels: ['Tineke Mevius'] });
+    t.add({ startTime: NOW - 600, subLabels: ['Bert Hemmer'] });
+    // Long ago: does not count.
+    t.add({ startTime: NOW - 90 * 86400, subLabels: ['Arjan Jurjens'] });
+    t.add({ startTime: NOW - 91 * 86400, subLabels: ['Arjan Jurjens'] });
+    t.add({ startTime: NOW - 92 * 86400, subLabels: ['Arjan Jurjens'] });
+    expect((await t.app.inject({ url: '/api/admin/faces', headers: t.headers })).json()).toMatchObject({ names: ['Tineke Mevius', 'Bert Hemmer', 'Arjan Jurjens'] });
     expect(answeredName({ kind: 'vehicle', answer: 'onbekende auto' })).toBeNull();
     expect(answeredName({ kind: 'person', answer: 'PostNL (bezorger of dienstverlener)' })).toBeNull();
     expect(answeredName({ kind: 'person', answer: 'onbekend' })).toBeNull();

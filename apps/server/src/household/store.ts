@@ -180,6 +180,26 @@ export function findPerson(people: Person[], name: string): Person | undefined {
 }
 
 /** "rode Tesla Model 3, kenteken XX-123-Y" */
+/** Colour words before a de-word ("de rode bestelbus"); the register stores the plain form ("rood"). */
+const ATTRIBUTIVE: Record<string, string> = { rood: 'rode', geel: 'gele', wit: 'witte', grijs: 'grijze', paars: 'paarse', zilver: 'zilveren', goud: 'gouden' };
+export function attributive(colour: string): string {
+  return colour.replace(/(\p{L}+)$/u, (word) => {
+    const lower = word.toLowerCase();
+    const known = Object.entries(ATTRIBUTIVE).find(([plain]) => lower.endsWith(plain));
+    if (known) return word.slice(0, word.length - known[0].length) + known[1];
+    return /(e|beige|oranje)$/i.test(word) ? word : `${word}e`;
+  });
+}
+
+/**
+ * "rode Tesla Model 3", "witte fiets" (since 0.52.0): the colour as an adjective, and the kind when make and model are
+ * unknown. For text an administrator reads; vehicleLabel keeps the stored form for the AI and comparisons.
+ */
+export function vehicleName(v: Pick<Vehicle, 'kind' | 'make' | 'model' | 'colour'>): string {
+  const what = [v.colour ? attributive(v.colour) : '', v.make, v.model].filter(Boolean).join(' ');
+  return v.make || v.model ? what : [what, v.kind].filter(Boolean).join(' ');
+}
+
 export function vehicleLabel(v: Pick<Vehicle, 'kind' | 'make' | 'model' | 'colour' | 'plate'>): string {
   const what = [v.colour, v.make, v.model].filter(Boolean).join(' ') || v.kind;
   return v.plate ? `${what}, kenteken ${v.plate}` : what;

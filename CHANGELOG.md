@@ -3,6 +3,13 @@
 Op hoofdlijnen, nieuwste eerst. Wordt getoond op Beheer → Change log. Elke release krijgt hier een kopje
 `## <versie> — <datum>` met een paar bullets; een test controleert dat de bovenste versie gelijk is aan `VERSION`.
 
+## 0.52.0 — 2026-12-14
+
+- Beheer → Overzicht heeft een lijst *Aandachtspunten*: open vragen, voorstellen voor het huishouden en uitnodigingen die nog niet gebruikt zijn (met of de link verlopen is), elk met een knop ernaartoe. Schermen die langer dan een week uit staan, zijn ingeklapt.
+- Huishouden krijgt in het menu een teller voor voorstellen die wachten, net als Vragen. Een voorstel noemt de bron met de tekst van het feit in plaats van alleen "feit 57", en schrijft "witte fiets van Noëlle" in plaats van "wit van Noëlle".
+- Vragen tonen wanneer het gebeurde in plaats van wanneer de vraag gemaakt is. De naamknoppen zetten wie onlangs langskwam vooraan en tonen er acht; de rest staat achter "meer". De uitleg bovenaan is ingeklapt.
+- Op de telefoon schuift het menu naar het tabblad waar je bent, en een vervaging rechts laat zien dat er meer is. Op Gezichten staat onder een dichtgeklapte persoon geen lege balk meer.
+
 ## 0.51.1 — 2026-12-13
 
 - Raakt het ChatGPT-abonnement zijn gebruikslimiet, dan wacht de AI een uur en probeert het daarna opnieuw; Beheer → AI laat zien tot wanneer. Op 30 november gaf hij het na drie pogingen in zes minuten op, waardoor vier highlights zonder beschrijving bleven.

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FactStore } from '../src/ai/facts.ts';
 import { personProposals } from '../src/household/bundle.ts';
-import { HouseholdStore } from '../src/household/store.ts';
+import { HouseholdStore, vehicleName } from '../src/household/store.ts';
 import { redundantFact } from '../src/ai/knowledge.ts';
 import type { StoredCandidate } from '../src/highlights/store.ts';
 import { answerHousehold, attributive, householdQuestionApplies, householdQuestions, registerVehicleAnswer, sameVehicles } from '../src/questions/household.ts';
@@ -212,6 +212,9 @@ describe('register upkeep (0.45.0)', () => {
     expect(make()).toBeUndefined();
     expect(householdQuestionApplies({ id: 90, kind: 'household', data: { type: 'vehicle', vehicleId: van.id, fields: ['make', 'model', 'plate'] } } as unknown as Question, store)).toBe(false);
     expect(['rood', 'wit', 'grijs', 'lichtblauw', 'donkergrijs', 'zwart', 'oranje', 'beige'].map(attributive)).toEqual(['rode', 'witte', 'grijze', 'lichtblauwe', 'donkergrijze', 'zwarte', 'oranje', 'beige']);
+    // A bike with a colour only (the proposals on Huishouden): "witte fiets", not "wit" (0.52.0).
+    expect(vehicleName({ kind: 'fiets', make: '', model: '', colour: 'wit' })).toBe('witte fiets');
+    expect(vehicleName({ kind: 'auto', make: 'Toyota', model: 'Corolla', colour: 'donkerblauw' })).toBe('donkerblauwe Toyota Corolla');
   });
 
   it('gives the AI no raw fact that says nothing the register does not', () => {

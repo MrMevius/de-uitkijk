@@ -120,11 +120,11 @@ describe('household register', () => {
     const out = vehicleProposals(parseBundle(JSON.stringify(AI_ANSWER)), { facts: facts.list(), vehicles: [], people: [], extraNames: ['Tineke Mevius'] });
     const summaries = out.map((p) => p.summary);
     expect(summaries).toEqual([
-      'Nieuw voertuig: rood Tesla Model 3 van Jasper Mevius',
-      'Nieuw voertuig: donker Volkswagen up! van Noëlle Snippe',
-      'Nieuw voertuig: lichtblauw Volkswagen e-up! van Tini',
-      'Nieuw voertuig: wit Mercedes-Benz Sprinter van Bert Hemmer',
-      'Nieuw voertuig: donkerblauw Toyota Corolla van Johan Mevius',
+      'Nieuw voertuig: rode Tesla Model 3 van Jasper Mevius',
+      'Nieuw voertuig: donkere Volkswagen up! van Noëlle Snippe',
+      'Nieuw voertuig: lichtblauwe Volkswagen e-up! van Tini',
+      'Nieuw voertuig: witte Mercedes-Benz Sprinter van Bert Hemmer',
+      'Nieuw voertuig: donkerblauwe Toyota Corolla van Johan Mevius',
       'Is de witte Ford van Gideon een Fiesta of een Focus, of heeft hij er twee?',
       'Is Tini dezelfde als Tineke Mevius?',
     ]);
@@ -158,7 +158,7 @@ describe('household register', () => {
     ]);
     // "Tini" was not a known person: created without a role, for an administrator to merge with Tineke.
     expect(store.people().find((p) => p.name === 'Tini')).toMatchObject({ role: '' });
-    expect(store.history().map((h) => h.text)).toContain('Voorstel afgewezen: Nieuw voertuig: wit Mercedes-Benz Sprinter van Bert Hemmer');
+    expect(store.history().map((h) => h.text)).toContain('Voorstel afgewezen: Nieuw voertuig: witte Mercedes-Benz Sprinter van Bert Hemmer');
 
     // A second run keeps the undecided proposals it makes again (0.45.0; before, each run replaced them) and does not
     // suggest the rejected van or the seen question again.
@@ -169,7 +169,7 @@ describe('household register', () => {
     const again = store.proposals('pending').map((p) => p.summary);
     expect(again.some((s) => s.includes('Sprinter'))).toBe(false);
     expect(again).not.toContain(question.summary);
-    expect(prompts[1]).toContain('Nieuw voertuig: wit Mercedes-Benz Sprinter van Bert Hemmer');
+    expect(prompts[1]).toContain('Nieuw voertuig: witte Mercedes-Benz Sprinter van Bert Hemmer');
   });
 
   it('drops a doubt about a name its facts and the register do not have (0.45.0)', () => {
@@ -296,6 +296,7 @@ describe('household API', () => {
     expect((await app.inject({ method: 'POST', url: '/api/admin/household/bundle', headers })).json()).toMatchObject({ runId: 1 });
     await expect.poll(() => store.lastRun()?.status).toBe('done');
     const [first, second] = store.proposals('pending');
+    expect((await app.inject({ url: '/api/admin/household/count', headers })).json()).toEqual({ proposals: store.proposals('pending').length });
     expect((await app.inject({ method: 'POST', url: `/api/admin/household/proposals/${first!.id}/accept`, headers })).statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: `/api/admin/household/proposals/${first!.id}/accept`, headers })).statusCode).toBe(409);
     expect((await app.inject({ method: 'POST', url: `/api/admin/household/proposals/${second!.id}/reject`, headers })).statusCode).toBe(200);

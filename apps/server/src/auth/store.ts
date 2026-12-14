@@ -135,6 +135,11 @@ export class AuthStore {
     return token;
   }
 
+  /** Whether the user still has an unused, unexpired link (Beheer → Overzicht: an invitation that ran out). */
+  hasValidLink(userId: number): boolean {
+    return !!this.db.prepare('SELECT 1 FROM links WHERE user_id = ? AND expires_at > ?').get(userId, this.now());
+  }
+
   /** The user a valid, unexpired link belongs to (without consuming it). */
   peekLink(token: string): { user: User; purpose: LinkPurpose } | undefined {
     const row = this.db

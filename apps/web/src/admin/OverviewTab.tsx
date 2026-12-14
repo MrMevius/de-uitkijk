@@ -11,7 +11,8 @@ interface Status {
   cameras: { id: string; video: 'ok' | 'failed' | 'unknown'; checkedAt: number | null; detail?: string }[];
   highlights: { enabled: boolean; lastOkAt?: number | null; lastError?: string | null };
   ai: { enabled: boolean; model?: string; callsToday?: number; dailyCap?: number; lastSuccessAt?: number | null; lastError?: string | null; pending?: number };
-  users: { total: number; admins: number; inactive: number };
+  users: { total: number; admins: number; inactive: number; pending?: { username: string; invitedAt: number; linkValid: boolean }[] };
+  household?: { proposals: number };
   backup?: { lastAt: number | null; lastFile: string | null; lastBytes: number | null; count: number; lastError: string | null };
 }
 
@@ -29,12 +30,15 @@ interface Display {
 
 /** A dashboard reports every minute; after three minutes without a report it counts as off. */
 const DISPLAY_ONLINE_S = 180;
+/** Screens off for longer than a week fold away (since 0.52.0): an old browser tab is not news. */
+const DISPLAY_STALE_S = 7 * 86400;
 
 const PROFILE_NAME: Record<string, string> = { shop: 'Winkel-tv', bedroom: 'Slaapkamer-tv', default: 'Standaardscherm' };
 
 /** Every screen that showed the dashboard in the last 30 days: on or off, version, cameras with a picture (since 0.27.0). */
 function Displays({ version }: { version: string | undefined }) {
   const [displays, setDisplays] = useState<Display[] | null>(null);
+  const [showOld, setShowOld] = useState(false);
   const load = () => api<Display[]>('GET', '/api/admin/displays').then(setDisplays, () => setDisplays(null));
   useEffect(() => {
     void load();
@@ -44,6 +48,8 @@ function Displays({ version }: { version: string | undefined }) {
   const forget = (d: Display) => {
     if (confirm('Dit scherm uit de lijst halen? Het komt terug zodra het het dashboard weer toont.')) void api('DELETE', `/api/admin/displays/${encodeURIComponent(d.id)}`).then(load, () => {});
   };
+  const old = (displays ?? []).filter((d) => Date.now() / 1000 - d.lastSeen > DISPLAY_STALE_S);
+  const shown = (displays ?? []).filter((d) => showOld || !old.includes(d));
   return (
     <Card title="Schermen" icon="monitor">
       {!displays ? (
@@ -51,8 +57,10 @@ function Displays({ version }: { version: string | undefined }) {
       ) : displays.length === 0 ? (
         <p className="ui-muted">Nog geen schermen gemeld. Een dashboard meldt zich binnen een minuut na het openen.</p>
       ) : (
+        <>
+        {shown.length === 0 && <p className="ui-muted">Geen scherm in de afgelopen week.</p>}
         <ul className="ui-services">
-          {displays.map((d) => {
+          {shown.map((d) => {
             const online = Date.now() / 1000 - d.lastSeen < DISPLAY_ONLINE_S;
             const outdated = online && version !== undefined && d.version !== version;
             const blind = online && d.camerasTotal > 0 && d.camerasLive < d.camerasTotal;
@@ -76,6 +84,15 @@ function Displays({ version }: { version: string | undefined }) {
             );
           })}
         </ul>
+        {old.length > 0 && (
+          <p className="ui-muted ui-small">
+            {showOld ? '' : `${old.length} ${old.length === 1 ? 'scherm is' : 'schermen zijn'} langer dan een week niet gezien. `}
+            <button className="ui-linkbtn" onClick={() => setShowOld(!showOld)}>
+              {showOld ? 'Oude schermen verbergen' : 'Tonen'}
+            </button>
+          </p>
+        )}
+        </>
       )}
     </Card>
   );
@@ -215,10 +232,45 @@ function Service({ name, level, status, detail }: { name: string; level: Level; 
   );
 }
 
+const day = (epochS: number) => new Date(epochS * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
+
+/** What waits for an administrator (since 0.52.0): open questions, proposals to check, unused invitations. */
+function Attention({ status, questions }: { status: Status; questions: number | null }) {
+  const items: { key: string; text: string; href: string; action: string }[] = [];
+  if (questions)
+    items.push({ key: 'q', text: `${questions} ${questions === 1 ? 'vraag wacht' : 'vragen wachten'} op een antwoord.`, href: '#vragen', action: 'Beantwoorden' });
+  const proposals = status.household?.proposals ?? 0;
+  if (proposals)
+    items.push({ key: 'p', text: `${proposals} ${proposals === 1 ? 'voorstel' : 'voorstellen'} voor het register ${proposals === 1 ? 'wacht' : 'wachten'} op controle.`, href: '#huishouden', action: 'Controleren' });
+  for (const u of status.users.pending ?? [])
+    items.push({
+      key: `u-${u.username}`,
+      text: `${u.username} is op ${day(u.invitedAt)} uitgenodigd maar heeft nog geen wachtwoord gekozen${u.linkValid ? '.' : '; de link is verlopen.'}`,
+      href: '#gebruikers',
+      action: u.linkValid ? 'Bekijken' : 'Nieuwe link',
+    });
+  if (!items.length) return null;
+  return (
+    <Card title="Aandachtspunten" icon="questions" className="ui-card--accent">
+      <ul className="ui-services">
+        {items.map((i) => (
+          <li key={i.key} className="ui-service">
+            <span>{i.text}</span>
+            <a className="ui-btn ui-btn--small" href={i.href}>
+              {i.action}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 /** System health at a glance; refreshes every 30 seconds. */
 export function OverviewTab() {
   const [status, setStatus] = useState<Status | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [questions, setQuestions] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -231,6 +283,7 @@ export function OverviewTab() {
         (err) => setError((err as Error).message),
       );
       api<Stats>('GET', '/api/admin/highlights/stats').then(setStats, () => setStats(null));
+      api<{ open: number }>('GET', '/api/admin/questions/count').then((c) => setQuestions(c.open), () => setQuestions(null));
     };
     load();
     const timer = setInterval(load, 30_000);
@@ -297,6 +350,8 @@ export function OverviewTab() {
           hint={status.ai.enabled ? `${status.ai.pending} wachtend · ${status.ai.model}` : 'beschrijvingen op regels'}
         />
       </div>
+
+      <Attention status={status} questions={questions} />
 
       <div className="ui-grid ui-grid--2">
         <Card title="Diensten" icon="check">

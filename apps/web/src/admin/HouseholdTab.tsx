@@ -73,6 +73,13 @@ interface Schedule {
   time: string;
 }
 
+/** "feit 57" as the fact itself (since 0.52.0); a number alone tells the administrator nothing. */
+const sourceText = (source: string, facts: Household['facts']) => {
+  const id = /^feit (\d+)$/.exec(source)?.[1];
+  const fact = id ? facts.find((f) => f.id === Number(id)) : undefined;
+  return fact ? `“${fact.text}” (${source})` : source;
+};
+
 const WEEKDAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
 
 /** When the bundling runs by itself: off, daily or weekly at a chosen time (since 0.28.0). */
@@ -134,13 +141,16 @@ const seenText = (x: { sightings: number; lastSeen: number | null }) =>
  * The household register (since 0.22.0): who is who and whose vehicle is which. Built from the raw facts and
  * answers by the bundling (with AI) and corrected by administrators; a correction always wins.
  */
-export function HouseholdTab() {
+export function HouseholdTab({ onCountChange }: { onCountChange?: (pending: number) => void } = {}) {
   const [data, setData] = useState<Household | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
 
   const load = () => api<Household>('GET', '/api/admin/household').then(setData, (err: Error) => setError(err.message));
   useEffect(() => void load(), []);
+  useEffect(() => {
+    if (data) onCountChange?.(data.proposals.length);
+  }, [data]);
   // While a bundling runs (a minute or two with AI), check back.
   useEffect(() => {
     if (!data?.busy && data?.lastRun?.status !== 'running') return;
@@ -204,7 +214,7 @@ export function HouseholdTab() {
                       {p.kind === 'question' && <Pill level="warn">Vraag</Pill>} {p.summary}
                     </div>
                     {p.reason && <div className="ui-muted ui-small">{p.reason}</div>}
-                    <div className="ui-muted ui-small">Bron: {p.sources.join(', ')}</div>
+                    <div className="ui-muted ui-small">Bron: {p.sources.map((s) => sourceText(s, data.facts)).join('; ')}</div>
                   </div>
                   <div className="ui-row-actions">
                     {p.kind === 'question' ? (

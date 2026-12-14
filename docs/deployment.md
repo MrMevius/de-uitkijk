@@ -65,11 +65,11 @@ Zabbix polls it; the items and triggers are in the homelab repository (`operatio
 
 ## Admin page (since 0.9.0)
 
-`/beheer` has tabs; the active tab is in the URL fragment (`/beheer#ai`).
+`/beheer` has tabs; the active tab is in the URL fragment (`/beheer#ai`). On a phone the tabs are a sideways-scrolling row of icons; since 0.52.0 the active one scrolls into view and a fade on the right shows there are more. Vragen carries the number of open questions, Huishouden (since 0.52.0) the number of proposals to check (`GET /api/admin/household/count`).
 
 | Tab | Content | Who |
 | --- | --- | --- |
-| Overzicht | go2rtc, picture per camera, Frigate alerts, highlight import with counts, AI, users, version; refreshes every 30 s | admins |
+| Overzicht | go2rtc, picture per camera, Frigate alerts, highlight import with counts, AI, users, version; refreshes every 30 s. Since 0.52.0 *Aandachtspunten* lists what waits, each with a button to it: open questions, proposals for the register, and invitations nobody used (with whether the 72-hour link ran out; `users.pending` in `/api/admin/status`). *Schermen* folds away screens not seen for a week (on 2026-12-14 the list held only four old browser tabs, up to 30 days old) | admins |
 | Vragen | Questions and suggestions from the system ([questions.md](questions.md)) | admins |
 | Gebruikers | Users, roles, one-time links, removal | admins |
 | Highlights | The archive (also at `/archief`) | everyone |

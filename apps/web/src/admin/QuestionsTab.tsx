@@ -41,7 +41,7 @@ interface Question {
   fact: string | null;
   faceStatus: 'pending' | 'done' | 'none' | 'failed' | null;
   faceResult: string | null;
-  highlight: { id: string; hasThumbnail: boolean; feedback?: -1 | 1 | null; recognized?: string[] } | null;
+  highlight: { id: string; hasThumbnail: boolean; startTime?: number; feedback?: -1 | 1 | null; recognized?: string[] } | null;
   /** Other highlights of the same visit that the answer about a person can also apply to (since 0.27.0). */
   sameVisit?: { id: string; camera: string; startTime: number; description: string }[];
   /** Who it probably is, from the same visit: an earlier answer, a recognised face or a known vehicle (since 0.33.0). */
@@ -343,19 +343,29 @@ function Suggestions({ items, value, onPick }: { items: NonNullable<Question['su
   );
 }
 
+/** Name buttons shown before "meer": the server sorts who came by lately first (since 0.52.0). */
+const NAME_CHIPS = 8;
+
 /** One-click names (face library and earlier answers), so the same person always gets the same name. */
 function NameChips({ names, value, onPick }: { names: string[]; value: string; onPick: (name: string) => void }) {
+  const [all, setAll] = useState(false);
   if (!names.length) return null;
+  const shown = all || names.length <= NAME_CHIPS + 1 ? names : [...names.slice(0, NAME_CHIPS), ...(names.slice(NAME_CHIPS).includes(value) ? [value] : [])];
   const first = (n: string) => n.split(' ')[0]!;
   // The first name, unless two people share it.
   const label = (n: string) => (names.filter((m) => first(m).toLowerCase() === first(n).toLowerCase()).length > 1 ? n : first(n));
   return (
     <div className="ui-chips">
-      {names.map((n) => (
+      {shown.map((n) => (
         <button key={n} type="button" className={n === value ? 'ui-chip ui-chip--on' : 'ui-chip'} onClick={() => onPick(n)}>
           {label(n)}
         </button>
       ))}
+      {shown.length < names.length && (
+        <button type="button" className="ui-chip ui-chip--more" onClick={() => setAll(true)}>
+          +{names.length - shown.length} meer
+        </button>
+      )}
     </div>
   );
 }
@@ -449,7 +459,9 @@ function QuestionCard({ q, names, onDone }: { q: Question; names: string[]; onDo
       <div className="ui-question__body">
         <div className="ui-question__meta">
           <Pill level={KIND_LEVEL[q.kind]}>{KIND_LABEL[q.kind]}</Pill>
-          <span className="ui-muted">{highlightTime(q.createdAt)}</span>
+          <span className="ui-muted" title={`Vraag gesteld ${highlightTime(q.createdAt)}`}>
+            {highlightTime(q.highlight?.startTime ?? q.createdAt)}
+          </span>
         </div>
         <h3>{top?.category && PERSON_BUTTONS.some(([key]) => key === top.category) ? `Is dit ${top.name.split(' ')[0]}?` : q.title}</h3>
         <p className="ui-question__text">{q.body}</p>
@@ -566,6 +578,7 @@ export function QuestionsTab({ onCountChange }: { onCountChange?: (open: number)
   const [history, setHistory] = useState<Question[] | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [names, setNames] = useState<string[]>([]);
+  const [explain, setExplain] = useState(false);
 
   // Also after each answer: a newly named person gets a button straight away.
   const load = () => {
@@ -594,10 +607,18 @@ export function QuestionsTab({ onCountChange }: { onCountChange?: (open: number)
         title="Vragen"
         description={
           <>
-            Het systeem vraagt hier wat het nog niet weet. Uit je antwoorden bouwt het de feiten voor de AI op en leert Frigate
-            gezichten herkennen. Kies voor een persoon, auto of fiets steeds dezelfde naam (de voornaamknoppen), dan weet het
-            systeem wie wie is. Bekende mensen, auto's en fietsen tellen daarna laag mee; een oordeel over een highlight stuurt
-            de selectie bij.
+            Het systeem vraagt hier wat het nog niet weet.{' '}
+            {explain ? (
+              <>
+                Uit je antwoorden bouwt het de feiten voor de AI op en leert Frigate gezichten herkennen. Kies voor een persoon, auto
+                of fiets steeds dezelfde naam (de naamknoppen, wie onlangs langskwam eerst), dan weet het systeem wie wie is. Bekende
+                mensen, auto's en fietsen tellen daarna laag mee; een oordeel over een highlight stuurt de selectie bij.
+              </>
+            ) : (
+              <button className="ui-linkbtn" onClick={() => setExplain(true)}>
+                Hoe werkt het?
+              </button>
+            )}
           </>
         }
       />
